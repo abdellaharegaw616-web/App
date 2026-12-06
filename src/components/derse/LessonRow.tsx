@@ -100,7 +100,7 @@ export function LessonRow({
         ) : null}
       </View>
 
-      {/* Heart, Check, Play Trio */}
+      {/* Star, Check, Play Trio */}
       <View style={styles.actions}>
         <Pressable
           onPress={() => toggleFavorite(lesson.id)}
@@ -109,9 +109,9 @@ export function LessonRow({
           accessibilityRole="button"
         >
           <Ionicons
-            name={isFavorite ? 'heart' : 'heart-outline'}
+            name={isFavorite ? 'star' : 'star-outline'}
             size={20}
-            color={isFavorite ? palette.danger : palette.textMuted}
+            color={isFavorite ? palette.accent : palette.textMuted}
           />
         </Pressable>
 

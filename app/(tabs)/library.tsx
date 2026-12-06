@@ -108,7 +108,7 @@ const CATEGORY_TILES: CategoryTile[] = [
     titleAm: 'ልብ አለስላሽ',
     titleEn: 'Heart-Softening',
     titleAr: 'الرقائق وتزكية النفس',
-    icon: 'heart',
+    icon: 'sparkles',
     iconBg: '#FCE7F3',
     iconColor: '#BE185D',
     pattern: /ተዝኪያ|ልብ|ሷሊሒን|رقائق|tazkiyah/i,

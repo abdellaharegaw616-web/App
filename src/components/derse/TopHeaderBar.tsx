@@ -56,8 +56,9 @@ export function TopHeaderBar({ showBack = false, onProfilePress }: TopHeaderBarP
       </View>
 
       <View style={styles.right}>
-        <View style={[styles.streakPill, { backgroundColor: '#FEF3C7' }]}>
-          <Text style={styles.streakText}>🔥 {completedCount}</Text>
+        <View style={[styles.streakPill, { backgroundColor: palette.primarySoft }]}>
+          <Ionicons name="checkmark-done-circle" size={14} color={palette.primary} />
+          <Text style={[styles.streakText, { color: palette.primary }]}>{completedCount}</Text>
         </View>
 
         <Pressable
@@ -138,6 +139,9 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   streakPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     paddingHorizontal: 8,
     paddingVertical: 5,
     borderRadius: 12,
@@ -145,7 +149,6 @@ const styles = StyleSheet.create({
   streakText: {
     fontFamily: FONT_FAMILY.bold,
     fontSize: 12,
-    color: '#92400E',
   },
   iconCircle: {
     width: 32,

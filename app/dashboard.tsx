@@ -200,7 +200,7 @@ export default function StudentDashboardScreen() {
           </View>
 
           <View style={[styles.statTile, { backgroundColor: palette.surface, borderColor: palette.border }]}>
-            <Ionicons name="heart" size={22} color={palette.danger} />
+            <Ionicons name="star" size={22} color="#F59E0B" />
             <Text style={[styles.statBig, { color: palette.text }]}>{favoritesCount}</Text>
             <Text style={[styles.statSub, { color: palette.textMuted }]}>
               {isAm ? 'ተወዳጆች' : isAr ? 'المفضلة' : 'Favorites'}
@@ -208,7 +208,7 @@ export default function StudentDashboardScreen() {
           </View>
 
           <View style={[styles.statTile, { backgroundColor: palette.surface, borderColor: palette.border }]}>
-            <Ionicons name="flame" size={22} color="#F59E0B" />
+            <Ionicons name="trophy" size={22} color="#F59E0B" />
             <Text style={[styles.statBig, { color: palette.text }]}>{completedCount}</Text>
             <Text style={[styles.statSub, { color: palette.textMuted }]}>
               {isAm ? 'ውጤት' : isAr ? 'نقاط' : 'Points'}

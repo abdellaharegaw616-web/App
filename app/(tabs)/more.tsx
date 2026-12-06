@@ -70,7 +70,7 @@ export default function MoreScreen() {
                   (isAm ? 'ተማሪ (Guest Student)' : isAr ? 'طالب (ضيف)' : 'Guest Student')}
               </Text>
               <Text style={[styles.mutedText, { color: palette.textMuted }]}>
-                🔥 {completedCount} {t('completed')} •{' '}
+                ★ {completedCount} {t('completed')} •{' '}
                 {isAm ? 'በስልክዎ ላይ የሚቀመጥ' : isAr ? 'محفوظ محلياً' : 'Saved on device'}
               </Text>
             </View>
