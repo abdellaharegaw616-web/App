@@ -1,0 +1,169 @@
+import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
+import React from 'react';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useDerse } from '../../context/DerseContext';
+import { FONT_FAMILY } from '../../theme/durusTheme';
+
+interface TopHeaderBarProps {
+  showBack?: boolean;
+  onProfilePress?: () => void;
+}
+
+export function TopHeaderBar({ showBack = false, onProfilePress }: TopHeaderBarProps) {
+  const insets = useSafeAreaInsets();
+  const { catalog, userData, lang, isDark, palette, setLanguage, setTheme } = useDerse();
+
+  const completedCount = Object.values(userData.lessonStates).filter((s) => s.completed).length;
+
+  return (
+    <View
+      style={[
+        styles.bar,
+        {
+          paddingTop: Math.max(insets.top, 8),
+          backgroundColor: palette.surface,
+          borderBottomColor: palette.border,
+        },
+      ]}
+    >
+      <View style={styles.left}>
+        {showBack ? (
+          <Pressable
+            onPress={() => router.back()}
+            style={[styles.iconCircle, { backgroundColor: palette.primarySoft }]}
+            accessibilityRole="button"
+          >
+            <Ionicons name="arrow-back" size={18} color={palette.primary} />
+          </Pressable>
+        ) : null}
+
+        <Image
+          source={require('../../../assets/images/sheikh-logo.jpg')}
+          style={[styles.emblem, { borderColor: '#D4AF37' }]}
+          resizeMode="cover"
+        />
+
+        <View style={styles.titleWrap}>
+          <Text style={[styles.title, { color: palette.text }]} numberOfLines={1}>
+            Salafi Durus App
+          </Text>
+          <Text style={[styles.subtitle, { color: palette.textMuted }]} numberOfLines={1}>
+            {catalog.channelTitle || 'ሸይኽ አቡ ዘር ሐሰን አል-ኮምቦልቻ'}
+          </Text>
+        </View>
+      </View>
+
+      <View style={styles.right}>
+        <View style={[styles.streakPill, { backgroundColor: '#FEF3C7' }]}>
+          <Text style={styles.streakText}>🔥 {completedCount}</Text>
+        </View>
+
+        <Pressable
+          onPress={onProfilePress ?? (() => router.push('/dashboard'))}
+          style={[styles.iconCircle, { backgroundColor: palette.primarySoft }]}
+          accessibilityRole="button"
+        >
+          <Ionicons name="person" size={16} color={palette.primary} />
+        </Pressable>
+
+        <Pressable
+          onPress={() => {
+            const next = lang === 'am' ? 'en' : lang === 'en' ? 'ar' : 'am';
+            setLanguage(next);
+          }}
+          style={[styles.langPill, { backgroundColor: palette.primarySoft }]}
+          accessibilityRole="button"
+        >
+          <Ionicons name="globe-outline" size={14} color={palette.primary} />
+          <Text style={[styles.langText, { color: palette.primary }]}>
+            {lang === 'am' ? 'አማ' : lang === 'en' ? 'EN' : 'عربي'}
+          </Text>
+        </Pressable>
+
+        <Pressable
+          onPress={() => setTheme(isDark ? 'light' : 'dark')}
+          style={[styles.iconCircle, { backgroundColor: palette.surfaceElevated }]}
+          accessibilityRole="button"
+        >
+          <Ionicons
+            name={isDark ? 'sunny' : 'moon'}
+            size={16}
+            color={palette.primary}
+          />
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  bar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 12,
+    paddingBottom: 10,
+    borderBottomWidth: 1,
+    gap: 8,
+  },
+  left: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+    gap: 8,
+  },
+  emblem: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    borderWidth: 1.5,
+    backgroundColor: '#FFFFFF',
+  },
+  titleWrap: {
+    flex: 1,
+  },
+  title: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 15,
+  },
+  subtitle: {
+    fontFamily: FONT_FAMILY.regular,
+    fontSize: 11,
+  },
+  right: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  streakPill: {
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+    borderRadius: 12,
+  },
+  streakText: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 12,
+    color: '#92400E',
+  },
+  iconCircle: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  langPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 9,
+    paddingVertical: 6,
+    borderRadius: 14,
+  },
+  langText: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 12,
+  },
+});
