@@ -38,6 +38,8 @@ interface DerseContextValue {
   isDark: boolean;
   palette: DurusPalette;
   t: (key: string) => string;
+  completedCount: number;
+  totalLessonsCount: number;
   findLesson: (lessonId: string) => { lesson: DerseLesson; seriesTitle: string; seriesId: string } | null;
   refreshCatalog: () => Promise<'updated' | 'unavailable' | 'error'>;
   toggleBookmark: (lessonId: string) => Promise<void>;
@@ -60,7 +62,7 @@ interface DerseContextValue {
     patch: Partial<
       Pick<
         UserDataStore,
-        'largeText' | 'studentName' | 'dailyGoalMinutes' | 'todayStudyMinutes' | 'goals' | 'notifications'
+        'largeText' | 'offlineMode' | 'studentName' | 'dailyGoalMinutes' | 'todayStudyMinutes' | 'goals' | 'notifications'
       >
     >
   ) => Promise<void>;
@@ -73,6 +75,7 @@ const DEFAULT_USER_DATA: UserDataStore = {
   language: 'am',
   theme: 'system',
   wifiOnly: true,
+  offlineMode: false,
   largeText: false,
   studentName: '',
   dailyGoalMinutes: 45,
@@ -125,17 +128,26 @@ export function DerseProvider({ children }: { children: React.ReactNode }) {
     [lang]
   );
 
-  const findLesson = useCallback(
-    (lessonId: string) => {
-      for (const s of catalog.series) {
-        const found = s.lessons.find((l) => l.id === lessonId);
-        if (found) {
-          return { lesson: found, seriesTitle: s.title, seriesId: s.id };
-        }
+  const lessonIndex = useMemo(() => {
+    const map = new Map<string, { lesson: DerseLesson; seriesTitle: string; seriesId: string }>();
+    for (const s of catalog.series) {
+      for (const l of s.lessons) {
+        map.set(l.id, { lesson: l, seriesTitle: s.title, seriesId: s.id });
       }
-      return null;
-    },
-    [catalog]
+    }
+    return map;
+  }, [catalog]);
+
+  const totalLessonsCount = lessonIndex.size;
+
+  const completedCount = useMemo(
+    () => Object.values(userData.lessonStates).filter((s) => s.completed).length,
+    [userData.lessonStates]
+  );
+
+  const findLesson = useCallback(
+    (lessonId: string) => lessonIndex.get(lessonId) ?? null,
+    [lessonIndex]
   );
 
   const refreshCatalog = useCallback(async () => {
@@ -247,7 +259,7 @@ export function DerseProvider({ children }: { children: React.ReactNode }) {
       patch: Partial<
         Pick<
           UserDataStore,
-          'largeText' | 'studentName' | 'dailyGoalMinutes' | 'todayStudyMinutes' | 'goals' | 'notifications'
+          'largeText' | 'offlineMode' | 'studentName' | 'dailyGoalMinutes' | 'todayStudyMinutes' | 'goals' | 'notifications'
         >
       >
     ) => {
@@ -267,6 +279,8 @@ export function DerseProvider({ children }: { children: React.ReactNode }) {
       isDark,
       palette,
       t,
+      completedCount,
+      totalLessonsCount,
       findLesson,
       refreshCatalog,
       toggleBookmark,
@@ -291,6 +305,8 @@ export function DerseProvider({ children }: { children: React.ReactNode }) {
       isDark,
       palette,
       t,
+      completedCount,
+      totalLessonsCount,
       findLesson,
       refreshCatalog,
       toggleBookmark,

@@ -195,6 +195,10 @@ export default function SeriesDetailScreen() {
         keyExtractor={(item) => item.id}
         ListHeaderComponent={renderHeader}
         contentContainerStyle={styles.listContent}
+        initialNumToRender={12}
+        maxToRenderPerBatch={10}
+        windowSize={7}
+        removeClippedSubviews={true}
         renderItem={({ item, index }) => (
           <LessonRow
             index={ascending ? index : totalCount - 1 - index}

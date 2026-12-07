@@ -79,6 +79,7 @@ export interface UserDataStore {
   language: LanguageCode;
   theme: ThemePreference;
   wifiOnly: boolean;
+  offlineMode: boolean;
   largeText: boolean;
   studentName: string;
   dailyGoalMinutes: number;

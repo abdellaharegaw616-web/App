@@ -8,6 +8,7 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { I18nManager } from 'react-native';
 import 'react-native-reanimated';
 
 import { DerseProvider, useDerse } from '@/src/context/DerseContext';
@@ -19,6 +20,8 @@ export const unstable_settings = {
 };
 
 SplashScreen.preventAutoHideAsync();
+I18nManager.allowRTL(false);
+I18nManager.forceRTL(false);
 
 export default function RootLayout() {
   const [loaded, error] = useFonts({

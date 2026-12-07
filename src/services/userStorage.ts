@@ -24,6 +24,7 @@ const DEFAULT_USER_DATA: UserDataStore = {
   language: 'am',
   theme: 'system',
   wifiOnly: true,
+  offlineMode: false,
   largeText: false,
   studentName: '',
   dailyGoalMinutes: 45,
@@ -57,6 +58,7 @@ export async function loadUserData(): Promise<UserDataStore> {
       language: parsed.language ?? 'am',
       theme: parsed.theme ?? 'system',
       wifiOnly: parsed.wifiOnly ?? true,
+      offlineMode: parsed.offlineMode ?? false,
       largeText: parsed.largeText ?? false,
       studentName: parsed.studentName ?? '',
       dailyGoalMinutes: parsed.dailyGoalMinutes ?? 45,
@@ -145,7 +147,7 @@ export async function updateUserSettings(
   patch: Partial<
     Pick<
       UserDataStore,
-      'largeText' | 'studentName' | 'dailyGoalMinutes' | 'todayStudyMinutes' | 'goals' | 'notifications'
+      'largeText' | 'offlineMode' | 'studentName' | 'dailyGoalMinutes' | 'todayStudyMinutes' | 'goals' | 'notifications'
     >
   >
 ): Promise<UserDataStore> {

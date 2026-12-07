@@ -19,7 +19,7 @@ interface LessonRowProps {
   onDeleteDownloadPress?: () => void;
 }
 
-export function LessonRow({
+export const LessonRow = React.memo(function LessonRow({
   index,
   lesson,
   isDownloaded,
@@ -138,7 +138,7 @@ export function LessonRow({
       </View>
     </Pressable>
   );
-}
+});
 
 const styles = StyleSheet.create({
   row: {

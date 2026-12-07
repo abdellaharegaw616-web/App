@@ -314,6 +314,10 @@ export default function LibraryScreen() {
             data={filteredSeries}
             keyExtractor={(s) => s.id}
             contentContainerStyle={styles.listContent}
+            initialNumToRender={12}
+            maxToRenderPerBatch={10}
+            windowSize={7}
+            removeClippedSubviews={true}
             renderItem={renderSeriesRow}
             ListEmptyComponent={
               <EmptyView
@@ -343,6 +347,10 @@ export default function LibraryScreen() {
             data={pdfLessons}
             keyExtractor={(item) => item.lesson.id}
             contentContainerStyle={styles.listContent}
+            initialNumToRender={12}
+            maxToRenderPerBatch={10}
+            windowSize={7}
+            removeClippedSubviews={true}
             renderItem={({ item }) => {
               const dl = Boolean(downloads[item.lesson.id]);
               return (

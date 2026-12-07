@@ -11,7 +11,7 @@ interface SeriesCardProps {
   onPress: () => void;
 }
 
-export function SeriesCard({ series, onPress }: SeriesCardProps) {
+export const SeriesCard = React.memo(function SeriesCard({ series, onPress }: SeriesCardProps) {
   const { palette, userData, t } = useDerse();
 
   const completedCount = series.lessons.filter(
@@ -55,7 +55,7 @@ export function SeriesCard({ series, onPress }: SeriesCardProps) {
       <Ionicons name="chevron-forward" size={20} color={palette.textMuted} />
     </Pressable>
   );
-}
+});
 
 const styles = StyleSheet.create({
   card: {

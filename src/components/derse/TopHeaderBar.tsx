@@ -13,9 +13,19 @@ interface TopHeaderBarProps {
 
 export function TopHeaderBar({ showBack = false, onProfilePress }: TopHeaderBarProps) {
   const insets = useSafeAreaInsets();
-  const { catalog, userData, lang, isDark, palette, setLanguage, setTheme } = useDerse();
+  const {
+    catalog,
+    userData,
+    completedCount,
+    lang,
+    isDark,
+    palette,
+    setLanguage,
+    setTheme,
+    updateSettings,
+  } = useDerse();
 
-  const completedCount = Object.values(userData.lessonStates).filter((s) => s.completed).length;
+  const isOffline = userData.offlineMode;
 
   return (
     <View
@@ -49,9 +59,34 @@ export function TopHeaderBar({ showBack = false, onProfilePress }: TopHeaderBarP
           <Text style={[styles.title, { color: palette.text }]} numberOfLines={1}>
             Salafi Durus App
           </Text>
-          <Text style={[styles.subtitle, { color: palette.textMuted }]} numberOfLines={1}>
-            {catalog.channelTitle || 'ሸይኽ አቡ ዘር ሐሰን አል-ኮምቦልቻ'}
-          </Text>
+          <View style={styles.subRow}>
+            <Pressable
+              onPress={() => updateSettings({ offlineMode: !isOffline })}
+              style={[
+                styles.statusPill,
+                { backgroundColor: isOffline ? '#DCFCE7' : palette.surfaceElevated },
+              ]}
+              accessibilityRole="button"
+            >
+              <View
+                style={[
+                  styles.statusDot,
+                  { backgroundColor: isOffline ? '#16A34A' : palette.primary },
+                ]}
+              />
+              <Text
+                style={[
+                  styles.statusText,
+                  { color: isOffline ? '#15803D' : palette.primary },
+                ]}
+              >
+                {isOffline ? 'Offline' : 'Online'}
+              </Text>
+            </Pressable>
+            <Text style={[styles.subtitle, { color: palette.textMuted }]} numberOfLines={1}>
+              {catalog.channelTitle || 'ሸይኽ አቡ ዘር ሐሰን'}
+            </Text>
+          </View>
         </View>
       </View>
 
@@ -127,9 +162,33 @@ const styles = StyleSheet.create({
   },
   title: {
     fontFamily: FONT_FAMILY.bold,
-    fontSize: 15,
+    fontSize: 14,
+  },
+  subRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 1,
+  },
+  statusPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 8,
+  },
+  statusDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
+  statusText: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 10,
   },
   subtitle: {
+    flex: 1,
     fontFamily: FONT_FAMILY.regular,
     fontSize: 11,
   },
