@@ -1,0 +1,10 @@
+node_modules/
+.expo/
+.git/
+dist/
+web-build/
+ChatExport_*/
+hf-dataset/
+*.tsbuildinfo
+/ios
+/android
