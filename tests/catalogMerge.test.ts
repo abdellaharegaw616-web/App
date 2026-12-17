@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   mergeCatalogs,
   searchAndSortSeries,
+  sortLessons,
   formatDuration,
   containsArabic,
 } from '../src/utils/catalogMerge.ts';
@@ -107,4 +108,38 @@ test('formatDuration and containsArabic work as expected', () => {
   assert.equal(formatDuration(null), '--:--');
   assert.equal(containsArabic('كتاب التوحيد'), true);
   assert.equal(containsArabic('ኪታቡ ተውሒድ'), false);
+});
+
+test('sortLessons follows teacher sequence (Intro -> Lessons -> Continuation -> Final) and respects orderIndex', () => {
+  const sample = [
+    { id: '6', postId: 100006, title: 'Final lesson', date: '', mediaType: 'audio' as const, durationSec: null, sizeBytes: null, audioUrl: null, telegramUrl: '', embedUrl: '', textNotes: '' },
+    { id: '3', postId: 100003, title: 'Lesson 2', date: '', mediaType: 'audio' as const, durationSec: null, sizeBytes: null, audioUrl: null, telegramUrl: '', embedUrl: '', textNotes: '' },
+    { id: '1', postId: 100001, title: 'Introduction to the kitab', date: '', mediaType: 'audio' as const, durationSec: null, sizeBytes: null, audioUrl: null, telegramUrl: '', embedUrl: '', textNotes: '' },
+    { id: '5', postId: 100005, title: 'Continuation of the explanation', date: '', mediaType: 'audio' as const, durationSec: null, sizeBytes: null, audioUrl: null, telegramUrl: '', embedUrl: '', textNotes: '' },
+    { id: '2', postId: 100002, title: 'Lesson 1', date: '', mediaType: 'audio' as const, durationSec: null, sizeBytes: null, audioUrl: null, telegramUrl: '', embedUrl: '', textNotes: '' },
+    { id: '4', postId: 100004, title: 'Lesson 3', date: '', mediaType: 'audio' as const, durationSec: null, sizeBytes: null, audioUrl: null, telegramUrl: '', embedUrl: '', textNotes: '' },
+  ];
+
+  const sorted = sortLessons(sample, 'oldest');
+  assert.deepEqual(
+    sorted.map((l) => l.title),
+    [
+      'Introduction to the kitab',
+      'Lesson 1',
+      'Lesson 2',
+      'Lesson 3',
+      'Continuation of the explanation',
+      'Final lesson',
+    ]
+  );
+
+  // Explicit orderIndex overrides title heuristics
+  const withOrderIndex = [
+    { ...sample[0], orderIndex: 1 },
+    { ...sample[2], orderIndex: 2 },
+  ];
+  assert.deepEqual(
+    sortLessons(withOrderIndex, 'oldest').map((l) => l.title),
+    ['Final lesson', 'Introduction to the kitab']
+  );
 });

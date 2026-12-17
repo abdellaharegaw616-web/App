@@ -18,6 +18,7 @@ import { TopHeaderBar } from '@/src/components/derse/TopHeaderBar';
 import { useDerse } from '@/src/context/DerseContext';
 import { useDownloads } from '@/src/hooks/useDownloads';
 import { FONT_FAMILY } from '@/src/theme/durusTheme';
+import { sortLessons } from '@/src/utils/catalogMerge';
 
 export default function SeriesDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -74,10 +75,10 @@ export default function SeriesDetailScreen() {
   const pdfLesson = series.lessons.find((l) => l.mediaType === 'document');
   const firstLesson = series.lessons[0];
 
-  const sortedLessons = useMemo(() => {
-    const copy = [...series.lessons];
-    return ascending ? copy : copy.reverse();
-  }, [series.lessons, ascending]);
+  const sortedLessons = useMemo(
+    () => sortLessons(series.lessons, ascending ? 'oldest' : 'newest'),
+    [series.lessons, ascending]
+  );
 
   const handleOpenPdf = () => {
     if (pdfLesson) {
@@ -120,6 +121,23 @@ export default function SeriesDetailScreen() {
           {series.title}
         </MixedText>
 
+        <View style={styles.badgeRow}>
+          {series.category ? (
+            <View style={[styles.catPill, { backgroundColor: palette.primarySoft }]}>
+              <Text style={[styles.catPillText, { color: palette.primary }]}>
+                {series.category}
+              </Text>
+            </View>
+          ) : null}
+          {series.orderingUncertain ? (
+            <View style={[styles.catPill, { backgroundColor: '#FEF3C7' }]}>
+              <Text style={[styles.catPillText, { color: '#92400E' }]}>
+                Ordering needs review
+              </Text>
+            </View>
+          ) : null}
+        </View>
+
         <Text style={[styles.sheikhArabic, { color: palette.primary }]}>
           فضيلة الشيخ أبي ذر حسن الكومبولشي حفظه الله
         </Text>
@@ -157,6 +175,18 @@ export default function SeriesDetailScreen() {
             <Text style={styles.heroBtnText}>{t('openPdf')}</Text>
           </Pressable>
         </View>
+
+        {series.telegramUrl ? (
+          <Pressable
+            onPress={() => Linking.openURL(series.telegramUrl!)}
+            style={styles.tgSourceRow}
+          >
+            <Ionicons name="paper-plane-outline" size={14} color={palette.primary} />
+            <Text style={[styles.tgSourceText, { color: palette.primary }]}>
+              {t('openInTelegram')} ({series.telegramUrl.replace('https://', '')})
+            </Text>
+          </Pressable>
+        ) : null}
       </View>
 
       {/* Lessons (N) + Sort Pill */}
@@ -219,6 +249,8 @@ export default function SeriesDetailScreen() {
             title={t('emptyCatalogTitle')}
             body={t('emptyCatalogBody')}
             palette={palette}
+            actionLabel={series.telegramUrl ? t('openInTelegram') : undefined}
+            onAction={series.telegramUrl ? () => Linking.openURL(series.telegramUrl!) : undefined}
           />
         }
       />
@@ -307,6 +339,11 @@ const styles = StyleSheet.create({
     backgroundColor: '#F59E0B',
   },
   heroBtnText: { color: '#FFFFFF', fontFamily: FONT_FAMILY.bold, fontSize: 14 },
+  badgeRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6 },
+  catPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10 },
+  catPillText: { fontFamily: FONT_FAMILY.bold, fontSize: 11 },
+  tgSourceRow: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingTop: 4 },
+  tgSourceText: { fontFamily: FONT_FAMILY.medium, fontSize: 12 },
   listHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',

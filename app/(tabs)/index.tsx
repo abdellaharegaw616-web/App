@@ -8,6 +8,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 import { MixedText } from '@/src/components/derse/MixedText';
@@ -15,26 +16,70 @@ import { SeriesCard } from '@/src/components/derse/SeriesCard';
 import { EmptyView, LoadingView } from '@/src/components/derse/StateViews';
 import { TopHeaderBar } from '@/src/components/derse/TopHeaderBar';
 import { useDerse } from '@/src/context/DerseContext';
-import { FONT_FAMILY } from '@/src/theme/durusTheme';
+import { CARD_ELEVATION, FONT_FAMILY } from '@/src/theme/durusTheme';
+import { searchAndSortSeries } from '@/src/utils/catalogMerge';
+
+const DAILY_HADITHS = [
+  {
+    arabic: '«مَنْ سَلَكَ طَرِيقًا يَلْتَمِسُ فِيهِ عِلْمًا، سَهَّلَ اللَّهُ لَهُ بِهِ طَرِيقًا إِلَى الْجَنَّةِ»',
+    am: 'እውቀትን (ሸርዓዊ ዒልምን) ለመፈለግ መንገድ የያዘ ሰው አላህ ወደ ጀነት የሚወስደውን መንገድ ያገራለታል። (ሶሒሕ ሙስሊም)',
+    en: 'Whoever takes a path upon which to obtain knowledge, Allah makes the path to Paradise easy for him. (Sahih Muslim)',
+    ar: 'من سلك طريقاً يلتمس فيه علماً سهّل الله له به طريقاً إلى الجنة (صحيح مسلم)',
+  },
+  {
+    arabic: '«طَلَبُ الْعِلْمِ فَرِيضَةٌ عَلَى كُلِّ مُسْلِمٍ»',
+    am: 'ዒልምን መፈለግ በእያንዳንዱ ሙስሊም ላይ ግዴታ ነው። (ኢብን ማጃህ)',
+    en: 'Seeking knowledge is an obligation upon every Muslim. (Ibn Majah)',
+    ar: 'طلب العلم فريضة على كل مسلم (رواه ابن ماجه)',
+  },
+  {
+    arabic: '«خَيْرُكُمْ مَنْ تَعَلَّمَ الْقُرْآنَ وَعَلَّمَهُ»',
+    am: 'ከእናንተ መካከል በላጩ ቁርኣንን የተማረና ያስተማረ ነው። (ሶሒሕ አል-ቡኻሪ)',
+    en: 'The best among you are those who learn the Quran and teach it. (Sahih al-Bukhari)',
+    ar: 'خيركم من تعلم القرآن وعلمه (صحيح البخاري)',
+  },
+];
 
 export default function HomeScreen() {
   const {
     catalog,
     userData,
+    totalLessonsCount,
     isLoading,
     isRefreshing,
+    lang,
     palette,
     t,
     refreshCatalog,
   } = useDerse();
 
+  const isAm = lang === 'am';
+  const isAr = lang === 'ar';
+  const [query, setQuery] = useState('');
+  const [hadithIdx, setHadithIdx] = useState(0);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
-  const totalLessons = useMemo(
-    () => catalog.series.reduce((sum, s) => sum + s.lessons.length, 0),
+  const downloadedCount = Object.keys(userData.downloads).length;
+  const pdfCount = useMemo(
+    () =>
+      catalog.series.reduce(
+        (sum, s) => sum + s.lessons.filter((l) => l.mediaType === 'document').length,
+        0
+      ),
     [catalog.series]
   );
-  const downloadedCount = Object.keys(userData.downloads).length;
+  const fatwaCount = useMemo(
+    () =>
+      catalog.series.reduce(
+        (sum, s) =>
+          sum +
+          s.lessons.filter((l) =>
+            /ፈትዋ|ጥያቄ|فتوى|fatwa|أجوبة/i.test(`${s.title} ${l.title}`)
+          ).length,
+        0
+      ),
+    [catalog.series]
+  );
 
   const resumeLesson = useMemo(() => {
     for (const s of catalog.series) {
@@ -46,6 +91,11 @@ export default function HomeScreen() {
     }
     return null;
   }, [catalog.series, userData.lessonStates]);
+
+  const filteredSeries = useMemo(() => {
+    if (!query.trim()) return catalog.series.slice(0, 6);
+    return searchAndSortSeries(catalog.series, query, 'series').slice(0, 10);
+  }, [catalog.series, query]);
 
   const handleRefresh = async () => {
     setStatusMessage(null);
@@ -66,86 +116,202 @@ export default function HomeScreen() {
     return <LoadingView message={t('loading')} palette={palette} />;
   }
 
+  const currentHadith = DAILY_HADITHS[hadithIdx % DAILY_HADITHS.length];
+
   return (
     <View style={[styles.container, { backgroundColor: palette.background }]}>
       <TopHeaderBar />
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
-        {/* Sheikh Hero Banner */}
-        <View style={[styles.heroCard, { backgroundColor: '#0B4F44' }]}>
+        {/* Sheikh Latamo-Style Dark Emerald Greeting Hero */}
+        <View style={[styles.heroCard, CARD_ELEVATION, { backgroundColor: '#08332C' }]}>
           <View style={styles.heroHeaderRow}>
+            <View style={styles.heroHeaderText}>
+              <Text style={styles.salamText}>
+                {isAm
+                  ? 'አሰላሙ ዐለይኩም ወራሕመቱላሂ ወበረካቱሁ'
+                  : isAr
+                  ? 'السلام عليكم ورحمة الله وبركاته'
+                  : 'Assalamu Alaikum Warahmatullahi Wabarakatuh'}
+              </Text>
+              <Text style={styles.welcomeTitle}>
+                {userData.studentName
+                  ? userData.studentName
+                  : isAm
+                  ? 'እንኳን በደህና መጡ፣ ተማሪ (Guest Student)'
+                  : isAr
+                  ? 'مرحباً بك يا طالب العلم'
+                  : 'Welcome, Guest Student'}
+              </Text>
+              <MixedText style={styles.heroSubDesc} numberOfLines={2}>
+                {catalog.channelTitle || t('sheikhName')}
+              </MixedText>
+            </View>
             <Image
               source={require('../../assets/images/sheikh-logo.jpg')}
               style={styles.heroLogo}
               resizeMode="cover"
             />
-            <View style={styles.heroHeaderText}>
-              <Text style={styles.heroBadge}>Salafi Durus App • {t('tabDerse')}</Text>
-              <MixedText weight="bold" style={styles.heroTitle}>
-                {catalog.channelTitle || t('sheikhName')}
-              </MixedText>
-            </View>
           </View>
-          {catalog.channelDescription ? (
-            <MixedText style={styles.heroDesc} numberOfLines={3}>
-              {catalog.channelDescription}
-            </MixedText>
-          ) : null}
 
+          {/* 4 Stat Tiles */}
           <View style={styles.statsRow}>
+            <View style={styles.statBox}>
+              <Text style={styles.statNum}>{totalLessonsCount}</Text>
+              <Text style={styles.statLabel}>{t('lessonsCount')}</Text>
+            </View>
             <View style={styles.statBox}>
               <Text style={styles.statNum}>{catalog.series.length}</Text>
               <Text style={styles.statLabel}>{t('seriesLabel')}</Text>
             </View>
             <View style={styles.statBox}>
-              <Text style={styles.statNum}>{totalLessons}</Text>
-              <Text style={styles.statLabel}>{t('lessonsCount')}</Text>
+              <Text style={styles.statNum}>{fatwaCount}</Text>
+              <Text style={styles.statLabel}>{t('tabFatwa')}</Text>
             </View>
             <View style={styles.statBox}>
-              <Text style={styles.statNum}>{downloadedCount}</Text>
-              <Text style={styles.statLabel}>{t('offlineLabel')}</Text>
+              <Text style={styles.statNum}>{pdfCount}</Text>
+              <Text style={styles.statLabel}>PDF</Text>
             </View>
           </View>
 
+          {/* Gold Start Listening + Dark Offline Button */}
           <View style={styles.heroActions}>
             <Pressable
               onPress={() => router.push('/(tabs)/library')}
-              style={styles.heroPrimaryBtn}
+              style={styles.heroGoldBtn}
             >
-              <Ionicons name="library" size={16} color="#0B4F44" />
-              <Text style={styles.heroPrimaryText}>
-                {t('browseLibrary')}
+              <Ionicons name="play-circle" size={18} color="#08332C" />
+              <Text style={styles.heroGoldText}>
+                {isAm ? 'ደርስ መከታተል ጀምር' : isAr ? 'ابدأ الاستماع للدروس' : 'Start Listening'}
               </Text>
             </Pressable>
 
-            <Pressable onPress={openChannelInTelegram} style={styles.heroGhostBtn}>
-              <Ionicons name="paper-plane" size={16} color="#FFFFFF" />
-              <Text style={styles.heroGhostText}>Telegram</Text>
+            <Pressable
+              onPress={() => router.push('/(tabs)/downloads')}
+              style={styles.heroGhostBtn}
+            >
+              <Ionicons name="cloud-done-outline" size={16} color="#FFFFFF" />
+              <Text style={styles.heroGhostText}>
+                {t('offlineLabel')} ({downloadedCount})
+              </Text>
             </Pressable>
           </View>
         </View>
 
-        {/* Quick Actions */}
-        <View style={styles.quickActions}>
+        {/* Search Bar */}
+        <View
+          style={[
+            styles.searchBox,
+            CARD_ELEVATION,
+            { backgroundColor: palette.surface, borderColor: palette.border },
+          ]}
+        >
+          <Ionicons name="search" size={18} color={palette.textMuted} />
+          <TextInput
+            value={query}
+            onChangeText={setQuery}
+            placeholder={t('searchPlaceholder')}
+            placeholderTextColor={palette.textMuted}
+            style={[styles.searchInput, { color: palette.text }]}
+          />
+          {query ? (
+            <Pressable onPress={() => setQuery('')}>
+              <Ionicons name="close-circle" size={18} color={palette.textMuted} />
+            </Pressable>
+          ) : null}
+        </View>
+
+        {/* Hugging Face Sync Bar */}
+        <View
+          style={[
+            styles.syncBar,
+            CARD_ELEVATION,
+            { backgroundColor: palette.surface, borderColor: palette.border },
+          ]}
+        >
+          <View style={[styles.syncDot, { backgroundColor: '#F59E0B' }]} />
+          <Text style={[styles.syncText, { color: palette.text }]} numberOfLines={1}>
+            {statusMessage
+              ? statusMessage
+              : isAm
+              ? 'ከHugging Face ጋር በማመሳሰል ላይ...'
+              : isAr
+              ? 'مزامنة الدروس من Hugging Face...'
+              : 'Sync lessons from Hugging Face (ABUZER)'}
+          </Text>
           <Pressable
             onPress={handleRefresh}
             disabled={isRefreshing}
-            style={[styles.actionCard, { backgroundColor: palette.surface, borderColor: palette.border }]}
+            style={[styles.syncBtn, { borderColor: palette.border }]}
           >
-            <Ionicons name="refresh" size={20} color={palette.primary} />
-            <Text style={[styles.actionLabel, { color: palette.text }]}>
-              {isRefreshing ? t('refreshing') : t('refreshCatalog')}
-            </Text>
+            <Ionicons name="sync" size={15} color={palette.primary} />
           </Pressable>
         </View>
 
-        {statusMessage ? (
-          <View style={[styles.noticeCard, { backgroundColor: palette.surface, borderColor: palette.accent }]}>
-            <Ionicons name="information-circle-outline" size={18} color={palette.accent} />
-            <Text style={[styles.noticeText, { color: palette.text }]}>{statusMessage}</Text>
+        {/* Student Dashboard Row */}
+        <Pressable
+          onPress={() => router.push('/dashboard')}
+          style={[
+            styles.dashRow,
+            CARD_ELEVATION,
+            { backgroundColor: palette.surface, borderColor: palette.border },
+          ]}
+        >
+          <View style={[styles.dashIcon, { backgroundColor: palette.primarySoft }]}>
+            <Ionicons name="stats-chart" size={18} color={palette.primary} />
           </View>
-        ) : null}
+          <View style={styles.dashBody}>
+            <Text style={[styles.dashTitle, { color: palette.text }]}>
+              {isAm
+                ? 'ግቦች፣ እድገት & Activity Graph'
+                : isAr
+                ? 'الأهداف والتقدم وسجل النشاط'
+                : 'Goals, Progress & Activity Graph'}
+            </Text>
+            <Text style={[styles.dashSub, { color: palette.textMuted }]}>
+              {isAm
+                ? 'የጥናት ሰዓት፣ ሜዳሊያዎች እና ዕለታዊ ግቦች'
+                : isAr
+                ? 'ساعات الدراسة والأهداف اليومية'
+                : 'Study minutes, streaks & daily goals'}
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={palette.textMuted} />
+        </Pressable>
 
+        {/* Daily Hadith / Knowledge Card */}
+        <View
+          style={[
+            styles.hadithCard,
+            CARD_ELEVATION,
+            { backgroundColor: '#FEFCE8', borderColor: '#FDE68A' },
+          ]}
+        >
+          <View style={styles.hadithTop}>
+            <View style={styles.hadithBadge}>
+              <Text style={styles.hadithBadgeText}>
+                ✨{' '}
+                {isAm
+                  ? 'የዕለቱ የዒልም መልዕክት'
+                  : isAr
+                  ? 'حديث اليوم في طلب العلم'
+                  : 'Daily Knowledge Hadith'}
+              </Text>
+            </View>
+            <Pressable onPress={() => setHadithIdx((i) => i + 1)}>
+              <Text style={styles.hadithNext}>
+                {isAm ? 'ቀጣይ ›' : isAr ? 'التالي ›' : 'Next ›'}
+              </Text>
+            </Pressable>
+          </View>
+
+          <Text style={styles.hadithArabic}>{currentHadith.arabic}</Text>
+          <Text style={styles.hadithTrans}>
+            {isAm ? currentHadith.am : isAr ? currentHadith.ar : currentHadith.en}
+          </Text>
+        </View>
+
+        {/* Continue Listening */}
         {resumeLesson ? (
           <Pressable
             onPress={() =>
@@ -153,6 +319,7 @@ export default function HomeScreen() {
             }
             style={[
               styles.resumeCard,
+              CARD_ELEVATION,
               { backgroundColor: palette.surface, borderColor: palette.primary },
             ]}
           >
@@ -171,12 +338,12 @@ export default function HomeScreen() {
           </Pressable>
         ) : null}
 
-        {/* Recent / Featured Series */}
+        {/* Featured Series */}
         <Text style={[styles.sectionTitle, { color: palette.text }]}>
           {t('featuredSeries')}
         </Text>
 
-        {catalog.series.length === 0 ? (
+        {filteredSeries.length === 0 ? (
           <EmptyView
             icon="paper-plane-outline"
             title={t('emptyCatalogTitle')}
@@ -186,7 +353,7 @@ export default function HomeScreen() {
             onAction={openChannelInTelegram}
           />
         ) : (
-          catalog.series.slice(0, 6).map((s) => (
+          filteredSeries.map((s) => (
             <SeriesCard
               key={s.id}
               series={s}
@@ -201,50 +368,22 @@ export default function HomeScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  scrollContent: { padding: 16, gap: 14, paddingBottom: 32 },
-  heroCard: {
-    borderRadius: 20,
-    padding: 18,
-    gap: 10,
-  },
-  heroHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
+  scrollContent: { padding: 16, gap: 12, paddingBottom: 32 },
+  heroCard: { borderRadius: 22, padding: 16, gap: 12 },
+  heroHeaderRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  heroHeaderText: { flex: 1, gap: 4 },
+  salamText: { color: '#FDE68A', fontFamily: FONT_FAMILY.bold, fontSize: 12 },
+  welcomeTitle: { color: '#FFFFFF', fontFamily: FONT_FAMILY.bold, fontSize: 18, lineHeight: 24 },
+  heroSubDesc: { color: '#A7F3D0', fontSize: 12, lineHeight: 18 },
   heroLogo: {
-    width: 64,
-    height: 64,
+    width: 58,
+    height: 58,
     borderRadius: 14,
     borderWidth: 2,
     borderColor: '#D4AF37',
     backgroundColor: '#FFFFFF',
   },
-  heroHeaderText: {
-    flex: 1,
-    gap: 4,
-  },
-  heroBadge: {
-    color: '#FDE68A',
-    fontFamily: FONT_FAMILY.bold,
-    fontSize: 12,
-    letterSpacing: 0.5,
-  },
-  heroTitle: {
-    color: '#FFFFFF',
-    fontSize: 18,
-    lineHeight: 26,
-  },
-  heroDesc: {
-    color: '#D1FAE5',
-    fontSize: 13,
-    lineHeight: 20,
-  },
-  statsRow: {
-    flexDirection: 'row',
-    gap: 10,
-    marginTop: 4,
-  },
+  statsRow: { flexDirection: 'row', gap: 8 },
   statBox: {
     flex: 1,
     backgroundColor: 'rgba(255,255,255,0.12)',
@@ -252,83 +391,107 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     alignItems: 'center',
   },
-  statNum: {
-    color: '#FFFFFF',
-    fontFamily: FONT_FAMILY.bold,
-    fontSize: 18,
-  },
-  statLabel: {
-    color: '#D1FAE5',
-    fontFamily: FONT_FAMILY.regular,
-    fontSize: 12,
-  },
-  heroActions: {
-    flexDirection: 'row',
-    gap: 10,
-    marginTop: 6,
-  },
-  heroPrimaryBtn: {
-    flex: 1,
+  statNum: { color: '#FFFFFF', fontFamily: FONT_FAMILY.bold, fontSize: 17 },
+  statLabel: { color: '#D1FAE5', fontFamily: FONT_FAMILY.regular, fontSize: 11 },
+  heroActions: { flexDirection: 'row', gap: 10 },
+  heroGoldBtn: {
+    flex: 1.3,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#FDE68A',
     paddingVertical: 11,
     borderRadius: 12,
   },
-  heroPrimaryText: {
-    color: '#0B4F44',
-    fontFamily: FONT_FAMILY.bold,
-    fontSize: 14,
-  },
+  heroGoldText: { color: '#08332C', fontFamily: FONT_FAMILY.bold, fontSize: 13 },
   heroGhostBtn: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.45)',
-    paddingHorizontal: 16,
+    borderColor: 'rgba(255,255,255,0.35)',
+    backgroundColor: 'rgba(255,255,255,0.08)',
     paddingVertical: 11,
     borderRadius: 12,
   },
-  heroGhostText: {
-    color: '#FFFFFF',
-    fontFamily: FONT_FAMILY.bold,
-    fontSize: 14,
-  },
-  quickActions: {
-    flexDirection: 'row',
-    gap: 10,
-  },
-  actionCard: {
-    flex: 1,
+  heroGhostText: { color: '#FFFFFF', fontFamily: FONT_FAMILY.bold, fontSize: 12 },
+  searchBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    paddingVertical: 13,
-    paddingHorizontal: 10,
     borderRadius: 14,
     borderWidth: 1,
+    paddingHorizontal: 14,
+    height: 46,
+    gap: 8,
   },
-  actionLabel: {
-    fontFamily: FONT_FAMILY.medium,
-    fontSize: 13,
-  },
-  noticeCard: {
+  searchInput: { flex: 1, fontFamily: FONT_FAMILY.regular, fontSize: 14 },
+  syncBar: {
     flexDirection: 'row',
     alignItems: 'center',
+    borderRadius: 14,
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
     gap: 8,
-    padding: 12,
-    borderRadius: 12,
+  },
+  syncDot: { width: 8, height: 8, borderRadius: 4 },
+  syncText: { flex: 1, fontFamily: FONT_FAMILY.medium, fontSize: 12 },
+  syncBtn: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 8,
     borderWidth: 1,
   },
-  noticeText: {
-    flex: 1,
+  dashRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: 16,
+    borderWidth: 1,
+    padding: 12,
+    gap: 12,
+  },
+  dashIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dashBody: { flex: 1, gap: 2 },
+  dashTitle: { fontFamily: FONT_FAMILY.bold, fontSize: 14 },
+  dashSub: { fontFamily: FONT_FAMILY.regular, fontSize: 11 },
+  hadithCard: {
+    borderRadius: 18,
+    borderWidth: 1,
+    padding: 16,
+    gap: 10,
+  },
+  hadithTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  hadithBadge: {
+    backgroundColor: '#FEF08A',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 10,
+  },
+  hadithBadgeText: { color: '#854D0E', fontFamily: FONT_FAMILY.bold, fontSize: 11 },
+  hadithNext: { color: '#0F766E', fontFamily: FONT_FAMILY.bold, fontSize: 12 },
+  hadithArabic: {
+    color: '#0B4F44',
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 16,
+    lineHeight: 26,
+    textAlign: 'center',
+    writingDirection: 'rtl',
+  },
+  hadithTrans: {
+    color: '#374151',
     fontFamily: FONT_FAMILY.regular,
     fontSize: 13,
+    lineHeight: 20,
+    textAlign: 'center',
   },
   resumeCard: {
     flexDirection: 'row',
@@ -348,34 +511,5 @@ const styles = StyleSheet.create({
   resumeTextWrap: { flex: 1, gap: 2 },
   resumeLabel: { fontFamily: FONT_FAMILY.bold, fontSize: 11 },
   resumeTitle: { fontSize: 14 },
-  sectionTitle: {
-    fontFamily: FONT_FAMILY.bold,
-    fontSize: 17,
-    marginTop: 4,
-  },
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    justifyContent: 'center',
-    padding: 20,
-  },
-  modalCard: {
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 18,
-    gap: 12,
-  },
-  modalTitle: { fontFamily: FONT_FAMILY.bold, fontSize: 18 },
-  modalInput: {
-    borderWidth: 1,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontFamily: FONT_FAMILY.regular,
-    fontSize: 15,
-  },
-  modalTextArea: { minHeight: 80, textAlignVertical: 'top' },
-  modalBtns: { flexDirection: 'row', justifyContent: 'flex-end', gap: 10, marginTop: 4 },
-  modalBtn: { paddingHorizontal: 18, paddingVertical: 10, borderRadius: 10 },
-  modalBtnText: { fontFamily: FONT_FAMILY.bold, fontSize: 14 },
+  sectionTitle: { fontFamily: FONT_FAMILY.bold, fontSize: 17, marginTop: 4 },
 });

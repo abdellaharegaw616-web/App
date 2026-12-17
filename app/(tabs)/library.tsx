@@ -16,102 +16,93 @@ import { TopHeaderBar } from '@/src/components/derse/TopHeaderBar';
 import { useDerse } from '@/src/context/DerseContext';
 import { useDownloads } from '@/src/hooks/useDownloads';
 import { FONT_FAMILY } from '@/src/theme/durusTheme';
-import { DerseLesson, DerseSeries } from '@/src/types/derse';
+import { DerseLesson, DerseSeries, SeriesCategory } from '@/src/types/derse';
 import { formatBytes, searchAndSortSeries } from '@/src/utils/catalogMerge';
 
 type LibrarySegment = 'categories' | 'series' | 'pdf';
 
 interface CategoryTile {
-  key: string;
+  key: SeriesCategory;
   titleAm: string;
   titleEn: string;
   titleAr: string;
   icon: keyof typeof Ionicons.glyphMap;
   iconBg: string;
   iconColor: string;
-  pattern: RegExp;
 }
 
 const CATEGORY_TILES: CategoryTile[] = [
   {
-    key: 'aqeedah',
+    key: 'Aqeedah / Tawheed',
     titleAm: 'ዐቂዳ እና ተውሒድ',
-    titleEn: 'Aqeedah & Creed',
+    titleEn: 'Aqeedah / Tawheed',
     titleAr: 'العقيدة والتوحيد',
     icon: 'shield-checkmark',
     iconBg: '#CCFBF1',
     iconColor: '#0F766E',
-    pattern: /ተው[ሒሂ]ድ|ዐቂዳ|አቂዳ|عقيدة|توحيد|aqeedah|tawhid/i,
   },
   {
-    key: 'manhaj',
-    titleAm: 'መንሀጅ እና ሱንና',
-    titleEn: 'Manhaj & Methodology',
-    titleAr: 'المنهج والسنة',
-    icon: 'compass',
-    iconBg: '#E0E7FF',
-    iconColor: '#4338CA',
-    pattern: /መንሀጅ|ሱንና|منهج|سنة|manhaj|sunnah/i,
-  },
-  {
-    key: 'tafsir',
-    titleAm: 'ቁርኣን እና ተፍሲር',
-    titleEn: 'Quran & Tafsir',
-    titleAr: 'القرآن والتفسير',
-    icon: 'book',
-    iconBg: '#DCFCE7',
-    iconColor: '#15803D',
-    pattern: /ተፍሲር|ቁርኣን|تفسير|قرآن|tafsir|quran/i,
-  },
-  {
-    key: 'hadith',
-    titleAm: 'የሐዲስ ሳይንስ',
-    titleEn: 'Hadith Sciences',
-    titleAr: 'علوم الحديث',
+    key: 'Hadith',
+    titleAm: 'ሐዲስ እና ሙስጠለሕ',
+    titleEn: 'Hadith',
+    titleAr: 'الحديث والمصطلح',
     icon: 'chatbubble-ellipses',
     iconBg: '#FFEDD5',
     iconColor: '#C2410C',
-    pattern: /ሐዲስ|አርበ|حديث|أربعين|hadith/i,
   },
   {
-    key: 'fiqh',
+    key: 'Fiqh',
     titleAm: 'ፊቅህ እና ሕግጋት',
-    titleEn: 'Fiqh & Rulings',
+    titleEn: 'Fiqh',
     titleAr: 'الفقه والأحكام',
     icon: 'scale',
     iconBg: '#DBEAFE',
     iconColor: '#1D4ED8',
-    pattern: /ፊቅህ|አሕካም|فقه|أحكام|fiqh/i,
   },
   {
-    key: 'khutbah',
-    titleAm: 'የጁሙዓ ኹጥባዎች',
-    titleEn: 'Friday Sermons',
-    titleAr: 'خطب الجمعة',
-    icon: 'megaphone',
-    iconBg: '#FEE2E2',
-    iconColor: '#DC2626',
-    pattern: /ኹጥባ|ጁሙዓ|خطبة|khutbah/i,
+    key: 'Usul al-Fiqh',
+    titleAm: 'ኡሱሉል ፊቅህ',
+    titleEn: 'Usul al-Fiqh',
+    titleAr: 'أصول الفقه',
+    icon: 'git-branch',
+    iconBg: '#EDE9FE',
+    iconColor: '#6D28D9',
   },
   {
-    key: 'dawa',
-    titleAm: 'የአማርኛ ዳዕዋ',
-    titleEn: 'Amharic Dawa & Advice',
-    titleAr: 'الدعوة والمواعظ',
+    key: 'Arabic Language',
+    titleAm: 'የዓረብኛ ቋንቋ',
+    titleEn: 'Arabic Language',
+    titleAr: 'اللغة العربية',
     icon: 'language',
     iconBg: '#E0F2FE',
     iconColor: '#0369A1',
-    pattern: /ዳዕዋ|ምክር|ንግግር|dawa|advice/i,
   },
   {
-    key: 'tazkiyah',
-    titleAm: 'ልብ አለስላሽ',
-    titleEn: 'Heart-Softening',
-    titleAr: 'الرقائق وتزكية النفس',
-    icon: 'sparkles',
+    key: 'Tafsir & Tajweed',
+    titleAm: 'ተፍሲር እና ተጅዊድ',
+    titleEn: 'Tafsir & Tajweed',
+    titleAr: 'التفسير والتجويد',
+    icon: 'book',
+    iconBg: '#DCFCE7',
+    iconColor: '#15803D',
+  },
+  {
+    key: 'Manhaj',
+    titleAm: 'መንሀጅ እና ረድ',
+    titleEn: 'Manhaj',
+    titleAr: 'المنهج والردود',
+    icon: 'compass',
+    iconBg: '#E0E7FF',
+    iconColor: '#4338CA',
+  },
+  {
+    key: 'Other Studies',
+    titleAm: 'ሌሎች ትምህርቶች',
+    titleEn: 'Other Studies',
+    titleAr: 'متفرقات',
+    icon: 'library',
     iconBg: '#FCE7F3',
     iconColor: '#BE185D',
-    pattern: /ተዝኪያ|ልብ|ሷሊሒን|رقائق|tazkiyah/i,
   },
 ];
 
@@ -149,29 +140,19 @@ export default function LibraryScreen() {
   const filteredSeries = useMemo(() => {
     const base = searchAndSortSeries(catalog.series, query, 'series');
     if (!selectedCategory) return base;
-    return base.filter(
-      (s) =>
-        selectedCategory.pattern.test(s.title) ||
-        s.lessons.some(
-          (l) =>
-            selectedCategory.pattern.test(l.title) ||
-            selectedCategory.pattern.test(l.textNotes)
-        )
-    );
+    return base.filter((s) => (s.category ?? 'Other Studies') === selectedCategory.key);
   }, [catalog.series, query, selectedCategory]);
 
-  const countForCategory = (pattern: RegExp) => {
-    let count = 0;
+  const countForCategory = (catKey: SeriesCategory) => {
+    let seriesCount = 0;
+    let lessonCount = 0;
     for (const s of catalog.series) {
-      if (pattern.test(s.title)) {
-        count += s.lessons.length;
-      } else {
-        count += s.lessons.filter(
-          (l) => pattern.test(l.title) || pattern.test(l.textNotes)
-        ).length;
+      if ((s.category ?? 'Other Studies') === catKey) {
+        seriesCount += 1;
+        lessonCount += s.lessons.length;
       }
     }
-    return count;
+    return { seriesCount, lessonCount };
   };
 
   const renderSeriesRow = ({ item }: { item: DerseSeries }) => {
@@ -194,12 +175,18 @@ export default function LibraryScreen() {
           <MixedText weight="bold" style={[styles.seriesTitle, { color: palette.text }]} numberOfLines={2}>
             {item.title}
           </MixedText>
-          <Text style={[styles.seriesSub, { color: palette.primary }]}>
-            {catalog.channelTitle || 'ሸይኽ አቡ ዘር ሐሰን'}
-          </Text>
-          <Text style={[styles.seriesCount, { color: palette.textMuted }]}>
-            {completed} / {item.lessons.length} {t('lessonsCount')}
-          </Text>
+          <View style={styles.seriesMetaRow}>
+            {item.category ? (
+              <View style={[styles.seriesCatPill, { backgroundColor: palette.primarySoft }]}>
+                <Text style={[styles.seriesCatText, { color: palette.primary }]}>
+                  {item.category}
+                </Text>
+              </View>
+            ) : null}
+            <Text style={[styles.seriesCount, { color: palette.textMuted }]}>
+              {completed} / {item.lessons.length} {t('lessonsCount')}
+            </Text>
+          </View>
         </View>
 
         <Ionicons name="chevron-forward" size={20} color={palette.textMuted} />
@@ -249,7 +236,7 @@ export default function LibraryScreen() {
         <ScrollView contentContainerStyle={styles.gridContent}>
           <View style={styles.grid}>
             {CATEGORY_TILES.map((cat) => {
-              const count = countForCategory(cat.pattern);
+              const { seriesCount, lessonCount } = countForCategory(cat.key);
               return (
                 <Pressable
                   key={cat.key}
@@ -270,7 +257,7 @@ export default function LibraryScreen() {
                     {lang === 'am' ? cat.titleAm : lang === 'ar' ? cat.titleAr : cat.titleEn}
                   </Text>
                   <Text style={[styles.catCount, { color: palette.textMuted }]}>
-                    {count} {t('lessonsCount')}
+                    {seriesCount} {t('seriesLabel')} • {lessonCount} {t('lessonsCount')}
                   </Text>
                 </Pressable>
               );
@@ -533,7 +520,9 @@ const styles = StyleSheet.create({
   },
   seriesBody: { flex: 1, gap: 3 },
   seriesTitle: { fontSize: 15, lineHeight: 21 },
-  seriesSub: { fontFamily: FONT_FAMILY.medium, fontSize: 12 },
+  seriesMetaRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginTop: 2 },
+  seriesCatPill: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8 },
+  seriesCatText: { fontFamily: FONT_FAMILY.bold, fontSize: 11 },
   seriesCount: { fontFamily: FONT_FAMILY.regular, fontSize: 12 },
   pdfCard: {
     borderRadius: 16,

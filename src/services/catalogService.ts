@@ -4,6 +4,7 @@ import { mergeCatalogs } from '../utils/catalogMerge';
 import { loadCachedCatalog, saveCachedCatalog } from './userStorage';
 
 const CHANNEL = 'Abuzarehassenlmam';
+const HF_CATALOG_URL = 'https://huggingface.co/datasets/AbdellahO/ABUZER/resolve/main/catalog/catalog.json';
 
 export function getBundledCatalog(): DerseCatalog {
   return bundledCatalog as DerseCatalog;
@@ -87,6 +88,22 @@ export async function refreshCatalogFromTelegram(
   currentCatalog: DerseCatalog
 ): Promise<{ status: 'updated' | 'unavailable' | 'error'; catalog: DerseCatalog }> {
   try {
+    // 1. Try Hugging Face dataset catalog.json first
+    try {
+      const hfRes = await fetch(HF_CATALOG_URL);
+      if (hfRes.ok) {
+        const incoming = (await hfRes.json()) as DerseCatalog;
+        if (incoming && Array.isArray(incoming.series) && incoming.series.length > 0) {
+          const merged = mergeCatalogs(currentCatalog, incoming);
+          await saveCachedCatalog(merged);
+          return { status: 'updated', catalog: merged };
+        }
+      }
+    } catch {
+      // Fallback to Telegram public preview below
+    }
+
+    // 2. Fallback to Telegram public preview
     const response = await fetch(`https://t.me/s/${CHANNEL}`);
     if (!response.ok) {
       return { status: 'error', catalog: currentCatalog };

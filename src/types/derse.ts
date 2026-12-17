@@ -3,6 +3,7 @@ export type MediaType = 'audio' | 'voice' | 'document' | 'video' | 'photo' | 'te
 export interface DerseLesson {
   id: string;
   postId: number;
+  orderIndex?: number;
   title: string;
   date: string;
   mediaType: MediaType;
@@ -14,9 +15,22 @@ export interface DerseLesson {
   textNotes: string;
 }
 
+export type SeriesCategory =
+  | 'Aqeedah / Tawheed'
+  | 'Hadith'
+  | 'Fiqh'
+  | 'Usul al-Fiqh'
+  | 'Arabic Language'
+  | 'Tafsir & Tajweed'
+  | 'Manhaj'
+  | 'Other Studies';
+
 export interface DerseSeries {
   id: string;
   title: string;
+  category?: SeriesCategory;
+  telegramUrl?: string;
+  orderingUncertain?: boolean;
   lessons: DerseLesson[];
 }
 

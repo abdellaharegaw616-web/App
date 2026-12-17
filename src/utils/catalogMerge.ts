@@ -13,6 +13,9 @@ export function mergeCatalogs(existing: DerseCatalog, incoming: DerseCatalog): D
     seriesMap.set(series.id, {
       id: series.id,
       title: series.title,
+      category: series.category,
+      telegramUrl: series.telegramUrl,
+      orderingUncertain: series.orderingUncertain,
       lessons: clonedLessons,
     });
     clonedLessons.forEach((lesson, idx) => {
@@ -25,8 +28,17 @@ export function mergeCatalogs(existing: DerseCatalog, incoming: DerseCatalog): D
       seriesMap.set(inSeries.id, {
         id: inSeries.id,
         title: inSeries.title,
+        category: inSeries.category,
+        telegramUrl: inSeries.telegramUrl,
+        orderingUncertain: inSeries.orderingUncertain,
         lessons: [],
       });
+    } else {
+      const existingSeries = seriesMap.get(inSeries.id)!;
+      existingSeries.category = inSeries.category ?? existingSeries.category;
+      existingSeries.telegramUrl = inSeries.telegramUrl ?? existingSeries.telegramUrl;
+      existingSeries.orderingUncertain =
+        inSeries.orderingUncertain ?? existingSeries.orderingUncertain;
     }
     const targetSeries = seriesMap.get(inSeries.id)!;
 
@@ -112,12 +124,60 @@ export function searchAndSortSeries(
   return filtered.sort((a, b) => minPostId(a.lessons) - minPostId(b.lessons));
 }
 
+export function extractLessonNumber(title: string): number | null {
+  if (!title) return null;
+  const patterns = [
+    /(?:ክፍል|ደርስ|ቁጥር|ምዕራፍ|Part|Lesson|Ep\.?|درس|الدرس)\s*0*(\d+)/iu,
+    /^0*(\d+)(?:\s*[-–—.):]|\s|$)/,
+    /\s0*(\d+)$/,
+  ];
+  for (const re of patterns) {
+    const m = title.match(re);
+    if (m && m[1]) {
+      const n = parseInt(m[1], 10);
+      if (Number.isFinite(n)) return n;
+    }
+  }
+  return null;
+}
+
+export function getTeachingPhaseRank(title: string): number {
+  if (!title) return 50000;
+  if (/መግቢያ|مقدمة|تمهيد|مدخل|intro(?:duction)?/iu.test(title)) {
+    return 0;
+  }
+  const num = extractLessonNumber(title);
+  if (num !== null) {
+    return 1000 + num;
+  }
+  if (/ቀጣይ|ተከታይ|تتمة|تكملة|تابع|continuation/iu.test(title)) {
+    return 100000;
+  }
+  if (/መጨረሻ|ማጠቃለያ|خاتمة|ختام|الأخير|final|conclusion/iu.test(title)) {
+    return 200000;
+  }
+  return 50000;
+}
+
 export function sortLessons(lessons: DerseLesson[], sort: SortOption): DerseLesson[] {
   const copy = [...lessons];
+  const cmpAsc = (a: DerseLesson, b: DerseLesson) => {
+    if (
+      typeof a.orderIndex === 'number' &&
+      typeof b.orderIndex === 'number' &&
+      a.orderIndex !== b.orderIndex
+    ) {
+      return a.orderIndex - b.orderIndex;
+    }
+    const ra = getTeachingPhaseRank(a.title);
+    const rb = getTeachingPhaseRank(b.title);
+    if (ra !== rb) return ra - rb;
+    return a.postId - b.postId;
+  };
   if (sort === 'newest') {
-    return copy.sort((a, b) => b.postId - a.postId);
+    return copy.sort((a, b) => cmpAsc(b, a));
   }
-  return copy.sort((a, b) => a.postId - b.postId);
+  return copy.sort(cmpAsc);
 }
 
 function maxPostId(lessons: DerseLesson[]): number {

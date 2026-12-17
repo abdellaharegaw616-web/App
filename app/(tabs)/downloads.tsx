@@ -40,6 +40,12 @@ export default function DownloadsScreen() {
   });
   const mbText = (totalStorageUsedBytes / (1024 * 1024)).toFixed(1);
 
+  const clearAllDownloads = async () => {
+    for (const d of downloadEntries) {
+      await deleteDownload(d.lessonId);
+    }
+  };
+
   return (
     <View style={[styles.container, { backgroundColor: palette.background }]}>
       <TopHeaderBar />
@@ -47,12 +53,27 @@ export default function DownloadsScreen() {
       <ScrollView contentContainerStyle={styles.content}>
         {/* Storage Used Card */}
         <View style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }]}>
-          <Text style={[styles.storageLabel, { color: palette.textMuted }]}>
-            {t('storageUsed')}
-          </Text>
-          <View style={styles.storageNumRow}>
-            <Text style={[styles.storageBig, { color: palette.primary }]}>{mbText}</Text>
-            <Text style={[styles.storageUnit, { color: palette.primary }]}> MB</Text>
+          <View style={styles.storageTopRow}>
+            <View>
+              <Text style={[styles.storageLabel, { color: palette.textMuted }]}>
+                {t('storageUsed')}
+              </Text>
+              <View style={styles.storageNumRow}>
+                <Text style={[styles.storageBig, { color: palette.primary }]}>{mbText}</Text>
+                <Text style={[styles.storageUnit, { color: palette.primary }]}> MB</Text>
+              </View>
+            </View>
+            {downloadEntries.length > 0 ? (
+              <Pressable
+                onPress={clearAllDownloads}
+                style={[styles.clearAllBtn, { borderColor: palette.danger }]}
+              >
+                <Ionicons name="trash-outline" size={14} color={palette.danger} />
+                <Text style={[styles.clearAllText, { color: palette.danger }]}>
+                  {t('deleteDownload')}
+                </Text>
+              </Pressable>
+            ) : null}
           </View>
           <View style={[styles.progressTrack, { backgroundColor: palette.surfaceElevated }]}>
             <View
@@ -228,6 +249,22 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   storageLabel: { fontFamily: FONT_FAMILY.medium, fontSize: 13 },
+  storageTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  clearAllBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 10,
+    borderWidth: 1,
+  },
+  clearAllText: { fontFamily: FONT_FAMILY.bold, fontSize: 12 },
   storageNumRow: { flexDirection: 'row', alignItems: 'baseline' },
   storageBig: { fontFamily: FONT_FAMILY.bold, fontSize: 30 },
   storageUnit: { fontFamily: FONT_FAMILY.bold, fontSize: 15 },

@@ -48,3 +48,11 @@ export const FONT_FAMILY = {
   medium: 'NotoSansEthiopic_500Medium',
   bold: 'NotoSansEthiopic_700Bold',
 };
+
+export const CARD_ELEVATION = {
+  shadowColor: '#0B4F44',
+  shadowOffset: { width: 0, height: 3 },
+  shadowOpacity: 0.07,
+  shadowRadius: 8,
+  elevation: 2,
+};

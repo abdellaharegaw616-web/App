@@ -4,6 +4,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   BackHandler,
+  Image,
   Linking,
   Pressable,
   ScrollView,
@@ -155,13 +156,24 @@ export default function LessonPlayerScreen() {
         contentContainerStyle={styles.content}
       >
 
-      {/* Header Info & Quick Actions */}
-      <View style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }]}>
-        <MixedText weight="bold" style={[styles.title, { color: palette.text }]}>
+      {/* Header Artwork Card & Quick Actions */}
+      <View style={[styles.card, styles.artworkCard, { backgroundColor: palette.surface, borderColor: palette.border }]}>
+        <Image
+          source={require('../../assets/images/sheikh-logo.jpg')}
+          style={styles.artworkImg}
+          resizeMode="cover"
+        />
+        <View style={[styles.seriesPill, { backgroundColor: palette.primarySoft }]}>
+          <Text style={[styles.seriesPillText, { color: palette.primary }]} numberOfLines={1}>
+            {found?.seriesTitle ?? t('tabDerse')}
+          </Text>
+        </View>
+        <MixedText weight="bold" style={[styles.title, styles.titleCenter, { color: palette.text }]}>
           {lesson.title}
         </MixedText>
         <Text style={[styles.dateText, { color: palette.textMuted }]}>
-          {lesson.date ? lesson.date.slice(0, 10) : `#${lesson.postId}`}
+          {lesson.date ? lesson.date.slice(0, 10) : `#${lesson.postId}`} •{' '}
+          {downloaded ? t('downloaded') : imported ? t('importedAudioBadge') : 'Streaming'}
         </Text>
 
         <View style={styles.quickRow}>
@@ -242,6 +254,15 @@ export default function LessonPlayerScreen() {
               style={[
                 styles.seekFill,
                 { width: `${Math.round(progressRatio * 100)}%`, backgroundColor: palette.primary },
+              ]}
+            />
+            <View
+              style={[
+                styles.seekThumb,
+                {
+                  left: `${Math.min(96, Math.max(0, Math.round(progressRatio * 100)))}%`,
+                  backgroundColor: palette.primary,
+                },
               ]}
             />
           </Pressable>
@@ -465,13 +486,35 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   content: { padding: 16, gap: 14, paddingBottom: 36 },
   card: {
-    borderRadius: 16,
+    borderRadius: 18,
     borderWidth: 1,
     padding: 16,
     gap: 12,
   },
-  title: { fontSize: 19, lineHeight: 27 },
-  dateText: { fontFamily: FONT_FAMILY.regular, fontSize: 13 },
+  artworkCard: {
+    alignItems: 'center',
+  },
+  artworkImg: {
+    width: 104,
+    height: 112,
+    borderRadius: 16,
+    borderWidth: 2,
+    borderColor: '#D4AF37',
+    backgroundColor: '#FFFFFF',
+  },
+  seriesPill: {
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    borderRadius: 12,
+    maxWidth: '90%',
+  },
+  seriesPillText: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 12,
+  },
+  title: { fontSize: 18, lineHeight: 26 },
+  titleCenter: { textAlign: 'center' },
+  dateText: { fontFamily: FONT_FAMILY.regular, fontSize: 12 },
   quickRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   quickBtn: {
     flexDirection: 'row',
@@ -483,11 +526,21 @@ const styles = StyleSheet.create({
   },
   quickBtnText: { fontFamily: FONT_FAMILY.medium, fontSize: 13 },
   seekTrack: {
-    height: 10,
-    borderRadius: 5,
-    overflow: 'hidden',
+    height: 8,
+    borderRadius: 4,
+    justifyContent: 'center',
+    position: 'relative',
   },
-  seekFill: { height: '100%', borderRadius: 5 },
+  seekFill: { height: '100%', borderRadius: 4 },
+  seekThumb: {
+    position: 'absolute',
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    marginLeft: -5,
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
+  },
   timeRow: { flexDirection: 'row', justifyContent: 'space-between' },
   timeText: { fontFamily: FONT_FAMILY.regular, fontSize: 13 },
   transportRow: {
