@@ -5,7 +5,6 @@ import {
   BackHandler,
   FlatList,
   Image,
-  Linking,
   Pressable,
   StyleSheet,
   Text,
@@ -85,14 +84,12 @@ export default function SeriesDetailScreen() {
       router.push({
         pathname: '/pdf-viewer',
         params: {
-          url: pdfLesson.audioUrl ?? pdfLesson.embedUrl,
+          url: pdfLesson.audioUrl ?? '',
           title: pdfLesson.title,
         },
       });
     } else if (firstLesson) {
       router.push({ pathname: '/lesson/[id]', params: { id: firstLesson.id } });
-    } else {
-      Linking.openURL(`https://t.me/${catalog.channel}`);
     }
   };
 
@@ -175,18 +172,6 @@ export default function SeriesDetailScreen() {
             <Text style={styles.heroBtnText}>{t('openPdf')}</Text>
           </Pressable>
         </View>
-
-        {series.telegramUrl ? (
-          <Pressable
-            onPress={() => Linking.openURL(series.telegramUrl!)}
-            style={styles.tgSourceRow}
-          >
-            <Ionicons name="paper-plane-outline" size={14} color={palette.primary} />
-            <Text style={[styles.tgSourceText, { color: palette.primary }]}>
-              {t('openInTelegram')} ({series.telegramUrl.replace('https://', '')})
-            </Text>
-          </Pressable>
-        ) : null}
       </View>
 
       {/* Lessons (N) + Sort Pill */}
@@ -249,8 +234,8 @@ export default function SeriesDetailScreen() {
             title={t('emptyCatalogTitle')}
             body={t('emptyCatalogBody')}
             palette={palette}
-            actionLabel={series.telegramUrl ? t('openInTelegram') : undefined}
-            onAction={series.telegramUrl ? () => Linking.openURL(series.telegramUrl!) : undefined}
+            actionLabel={t('back')}
+            onAction={() => router.back()}
           />
         }
       />

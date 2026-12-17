@@ -5,7 +5,6 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   BackHandler,
   Image,
-  Linking,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -13,7 +12,6 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { WebView } from 'react-native-webview';
 import { TopHeaderBar } from '@/src/components/derse/TopHeaderBar';
 import { MixedText } from '@/src/components/derse/MixedText';
 import { ErrorView, LoadingView } from '@/src/components/derse/StateViews';
@@ -84,7 +82,6 @@ export default function LessonPlayerScreen() {
 
   const [noteDraft, setNoteDraft] = useState(userState?.note ?? '');
   const [noteSavedMsg, setNoteSavedMsg] = useState(false);
-  const [showEmbed, setShowEmbed] = useState(false);
   const [seekBarWidth, setSeekBarWidth] = useState(280);
 
   useEffect(() => {
@@ -116,12 +113,6 @@ export default function LessonPlayerScreen() {
       />
     );
   }
-
-  const handleOpenInTelegram = async () => {
-    const tgDeep = `tg://resolve?domain=Abuzarehassenlmam&post=${lesson.postId}`;
-    const canOpen = await Linking.canOpenURL(tgDeep);
-    await Linking.openURL(canOpen ? tgDeep : lesson.telegramUrl);
-  };
 
   const handleImportAudio = async () => {
     const result = await DocumentPicker.getDocumentAsync({
@@ -408,33 +399,11 @@ export default function LessonPlayerScreen() {
         </View>
       ) : (
         <View style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }]}>
-          <Text style={[styles.fallbackBadge, { color: palette.accent }]}>
-            {t('noDirectAudio')}
-          </Text>
-
           {lesson.textNotes ? (
             <MixedText style={[styles.notesBody, { color: palette.text }]}>
               {lesson.textNotes}
             </MixedText>
           ) : null}
-
-          <Pressable
-            onPress={handleOpenInTelegram}
-            style={[styles.primaryBtn, { backgroundColor: palette.primary }]}
-          >
-            <Ionicons name="paper-plane" size={18} color="#FFFFFF" />
-            <Text style={styles.primaryBtnText}>{t('openInTelegram')}</Text>
-          </Pressable>
-
-          <Pressable
-            onPress={() => setShowEmbed((prev) => !prev)}
-            style={[styles.outlineBtn, { borderColor: palette.primary }]}
-          >
-            <Ionicons name="globe-outline" size={18} color={palette.primary} />
-            <Text style={[styles.outlineBtnText, { color: palette.primary }]}>
-              {t('embeddedView')}
-            </Text>
-          </Pressable>
 
           <Pressable
             onPress={handleImportAudio}
@@ -445,12 +414,6 @@ export default function LessonPlayerScreen() {
               {t('importAudio')}
             </Text>
           </Pressable>
-
-          {showEmbed ? (
-            <View style={[styles.webViewWrap, { borderColor: palette.border }]}>
-              <WebView source={{ uri: lesson.embedUrl }} style={styles.webView} />
-            </View>
-          ) : null}
         </View>
       )}
 

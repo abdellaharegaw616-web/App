@@ -96,7 +96,7 @@ export default function MoreScreen() {
           </View>
         </Pressable>
 
-        {/* Telegram Channel Card */}
+        {/* Hugging Face Source Card */}
         <View style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }]}>
           <View style={styles.rowCenter}>
             <Image
@@ -109,16 +109,19 @@ export default function MoreScreen() {
                 {catalog.channelTitle || t('sheikhName')}
               </Text>
               <Text style={[styles.mutedText, { color: palette.primary }]}>
-                @{catalog.channel}
+                Hugging Face: AbdellahO/ABUZER
               </Text>
             </View>
           </View>
           <Pressable
-            onPress={() => Linking.openURL(`https://t.me/${catalog.channel}`)}
-            style={styles.telegramBtn}
+            onPress={handleRefresh}
+            disabled={isRefreshing}
+            style={[styles.telegramBtn, { backgroundColor: palette.primary }]}
           >
-            <Ionicons name="paper-plane" size={16} color="#FFFFFF" />
-            <Text style={styles.telegramBtnText}>{t('openChannelTelegram')}</Text>
+            <Ionicons name="cloud-download-outline" size={16} color="#FFFFFF" />
+            <Text style={styles.telegramBtnText}>
+              {isRefreshing ? t('refreshing') : t('refreshCatalog')}
+            </Text>
           </Pressable>
         </View>
 
@@ -200,7 +203,7 @@ export default function MoreScreen() {
                 {isRefreshing ? t('refreshing') : t('refreshCatalog')}
               </Text>
               <Text style={[styles.mutedText, { color: palette.textMuted }]}>
-                @{catalog.channel}
+                AbdellahO/ABUZER
               </Text>
             </View>
             <Ionicons name="chevron-forward" size={18} color={palette.textMuted} />
@@ -297,7 +300,7 @@ export default function MoreScreen() {
           <Pressable
             onPress={() =>
               Share.share({
-                message: `Salafi Durus App — ${t('sheikhName')}\nhttps://t.me/${catalog.channel}`,
+                message: `Salafi Durus App — ${t('sheikhName')}`,
               })
             }
             style={styles.listRow}

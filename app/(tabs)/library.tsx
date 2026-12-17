@@ -139,8 +139,14 @@ export default function LibraryScreen() {
 
   const filteredSeries = useMemo(() => {
     const base = searchAndSortSeries(catalog.series, query, 'series');
-    if (!selectedCategory) return base;
-    return base.filter((s) => (s.category ?? 'Other Studies') === selectedCategory.key);
+    const byCat = selectedCategory
+      ? base.filter((s) => (s.category ?? 'Other Studies') === selectedCategory.key)
+      : base;
+    return [...byCat].sort((a, b) => {
+      const aHas = a.lessons.length > 0 ? 0 : 1;
+      const bHas = b.lessons.length > 0 ? 0 : 1;
+      return aHas - bHas;
+    });
   }, [catalog.series, query, selectedCategory]);
 
   const countForCategory = (catKey: SeriesCategory) => {

@@ -196,7 +196,7 @@ async function main() {
       id: s.id,
       title: s.title,
       category: s.category,
-      telegramUrl: `https://t.me/${CHANNEL}/${s.startId}`,
+      telegramUrl: '',
       orderingUncertain: false,
       _order: s.num,
       lessons: [],
@@ -224,7 +224,7 @@ async function main() {
           id: target.id,
           title: target.title,
           category: target.category,
-          telegramUrl: target.startId ? `https://t.me/${CHANNEL}/${target.startId}` : `https://t.me/${CHANNEL}`,
+          telegramUrl: '',
           orderingUncertain: false,
           _order: target.num,
           lessons: [],
@@ -241,8 +241,8 @@ async function main() {
         title: cleaned,
         sizeBytes: lesson.sizeBytes ?? live.size,
         audioUrl: `${HF_RESOLVE_BASE}/${live.path.split('/').map(encodeURIComponent).join('/')}`,
-        telegramUrl: `https://t.me/${CHANNEL}/${lesson.postId}`,
-        embedUrl: `https://t.me/${CHANNEL}/${lesson.postId}?embed=1`,
+        telegramUrl: '',
+        embedUrl: '',
       });
     }
   }
@@ -285,8 +285,8 @@ async function main() {
       durationSec: null,
       sizeBytes: f.size,
       audioUrl: `${HF_RESOLVE_BASE}/${f.path.split('/').map(encodeURIComponent).join('/')}`,
-      telegramUrl: `https://t.me/${CHANNEL}/${postId}`,
-      embedUrl: `https://t.me/${CHANNEL}/${postId}?embed=1`,
+      telegramUrl: '',
+      embedUrl: '',
       textNotes: '',
     });
     addedFromHf += 1;

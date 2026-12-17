@@ -3,7 +3,6 @@ import { router } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import {
   Image,
-  Linking,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -103,13 +102,6 @@ export default function HomeScreen() {
     if (res === 'updated') setStatusMessage(t('refreshSuccess'));
     else if (res === 'unavailable') setStatusMessage(t('refreshUnavailable'));
     else setStatusMessage(t('refreshError'));
-  };
-
-  const openChannelInTelegram = async () => {
-    const tgUrl = `tg://resolve?domain=${catalog.channel}`;
-    const webUrl = `https://t.me/${catalog.channel}`;
-    const canOpen = await Linking.canOpenURL(tgUrl);
-    await Linking.openURL(canOpen ? tgUrl : webUrl);
   };
 
   if (isLoading) {
@@ -345,12 +337,12 @@ export default function HomeScreen() {
 
         {filteredSeries.length === 0 ? (
           <EmptyView
-            icon="paper-plane-outline"
+            icon="cloud-download-outline"
             title={t('emptyCatalogTitle')}
             body={t('emptyCatalogBody')}
             palette={palette}
-            actionLabel={t('openChannelTelegram')}
-            onAction={openChannelInTelegram}
+            actionLabel={t('refreshCatalog')}
+            onAction={handleRefresh}
           />
         ) : (
           filteredSeries.map((s) => (

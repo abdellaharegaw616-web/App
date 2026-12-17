@@ -2,7 +2,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import {
-  Linking,
   Pressable,
   ScrollView,
   Share,
@@ -20,7 +19,7 @@ import { DerseLesson } from '@/src/types/derse';
 import { formatDuration } from '@/src/utils/catalogMerge';
 
 export default function FatwaScreen() {
-  const { catalog, palette, t } = useDerse();
+  const { catalog, palette, t, refreshCatalog } = useDerse();
 
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('all');
@@ -30,7 +29,7 @@ export default function FatwaScreen() {
     const all: { seriesTitle: string; lesson: DerseLesson }[] = [];
     for (const s of catalog.series) {
       for (const l of s.lessons) {
-        if (/ፈትዋ|ጥያቄ|فتوى|fatwa|q&a/i.test(`${s.title} ${l.title} ${l.textNotes}`)) {
+        if (/ፈትዋ|ጥያቄ|فتوى|fatwa|q&a|أجوبة/i.test(`${s.title} ${l.title} ${l.textNotes}`)) {
           all.push({ seriesTitle: s.title, lesson: l });
         }
       }
@@ -59,12 +58,6 @@ export default function FatwaScreen() {
     });
   }, [catalog.series, query, filter]);
 
-  const openChannel = async () => {
-    const tg = `tg://resolve?domain=${catalog.channel}`;
-    const can = await Linking.canOpenURL(tg);
-    await Linking.openURL(can ? tg : `https://t.me/${catalog.channel}`);
-  };
-
   return (
     <View style={[styles.container, { backgroundColor: palette.background }]}>
       <TopHeaderBar />
@@ -75,12 +68,12 @@ export default function FatwaScreen() {
             {t('fatwaArchive')} ({fatwaLessons.length})
           </Text>
           <Pressable
-            onPress={openChannel}
+            onPress={() => refreshCatalog()}
             style={[styles.schedulePill, { backgroundColor: palette.primarySoft, borderColor: palette.border }]}
           >
-            <Ionicons name="calendar-outline" size={14} color={palette.primary} />
+            <Ionicons name="sync-outline" size={14} color={palette.primary} />
             <Text style={[styles.scheduleText, { color: palette.primary }]}>
-              {t('weeklySchedule')}
+              {t('refreshCatalog')}
             </Text>
           </Pressable>
         </View>
@@ -131,8 +124,8 @@ export default function FatwaScreen() {
             title={t('noFatwaYet')}
             body={t('emptyCatalogBody')}
             palette={palette}
-            actionLabel={t('openChannelTelegram')}
-            onAction={openChannel}
+            actionLabel={t('refreshCatalog')}
+            onAction={() => refreshCatalog()}
           />
         ) : (
           fatwaLessons.map(({ seriesTitle, lesson }) => {
@@ -192,7 +185,7 @@ export default function FatwaScreen() {
                       <Pressable
                         onPress={() =>
                           Share.share({
-                            message: `${lesson.title}\n${lesson.telegramUrl}`,
+                            message: `${lesson.title}${lesson.audioUrl ? `\n${lesson.audioUrl}` : ''}`,
                           })
                         }
                         style={styles.shareBtn}

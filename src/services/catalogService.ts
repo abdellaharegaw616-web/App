@@ -4,7 +4,13 @@ import { mergeCatalogs } from '../utils/catalogMerge';
 import { loadCachedCatalog, saveCachedCatalog } from './userStorage';
 
 const CHANNEL = 'Abuzarehassenlmam';
-const HF_CATALOG_URL = 'https://huggingface.co/datasets/AbdellahO/ABUZER/resolve/main/catalog/catalog.json';
+const HF_REPO = 'AbdellahO/ABUZER';
+const HF_CATALOG_URL = `https://huggingface.co/datasets/${HF_REPO}/resolve/main/catalog/catalog.json`;
+const HF_API_BASE = `https://huggingface.co/api/datasets/${HF_REPO}/tree/main`;
+const HF_RESOLVE_BASE = `https://huggingface.co/datasets/${HF_REPO}/resolve/main`;
+
+const AUDIO_EXTS = /\.(mp3|m4a|ogg|opus|wav|aac|amr|flac)$/i;
+const PDF_EXTS = /\.pdf$/i;
 
 export function getBundledCatalog(): DerseCatalog {
   return bundledCatalog as DerseCatalog;
@@ -17,78 +23,30 @@ export async function getInitialCatalog(): Promise<DerseCatalog> {
   return mergeCatalogs(bundled, cached);
 }
 
-function decodeHtml(input: string): string {
-  return input
-    .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<\/p>/gi, '\n')
-    .replace(/<[^>]+>/g, '')
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;|&apos;/g, "'")
-    .replace(/&nbsp;/g, ' ')
-    .replace(/\r\n/g, '\n')
-    .trim();
-}
-
-function parseClientHtml(html: string): DerseLesson[] {
-  const blocks = html.split(/<div class="tgme_widget_message_wrap\b/);
-  const lessons: DerseLesson[] = [];
-
-  for (let i = 1; i < blocks.length; i += 1) {
-    const block = blocks[i];
-    const postMatch = block.match(new RegExp(`data-post="${CHANNEL}/(\\d+)"`));
-    if (!postMatch) continue;
-    const postId = parseInt(postMatch[1], 10);
-    if (!Number.isFinite(postId)) continue;
-
-    const dateMatch = block.match(/<time[^>]*datetime="([^"]+)"/);
-    const date = dateMatch ? dateMatch[1] : '';
-
-    const textMatch = block.match(/<div class="tgme_widget_message_text[^"]*"[^>]*>([\s\S]*?)<\/div>/);
-    const textNotes = textMatch ? decodeHtml(textMatch[1]) : '';
-
-    let mediaType: DerseLesson['mediaType'] = 'text';
-    if (/tgme_widget_message_voice/.test(block)) mediaType = 'voice';
-    else if (/tgme_widget_message_audio/.test(block)) mediaType = 'audio';
-    else if (/tgme_widget_message_document/.test(block)) mediaType = 'document';
-    else if (/tgme_widget_message_video/.test(block)) mediaType = 'video';
-    else if (/tgme_widget_message_photo/.test(block)) mediaType = 'photo';
-
-    const audioMatch =
-      block.match(/<audio[^>]*\ssrc="(https?:\/\/[^"]+)"/i) ||
-      block.match(/data-audio="(https?:\/\/[^"]+)"/i);
-    const audioUrl = audioMatch ? decodeHtml(audioMatch[1]) : null;
-
-    const firstLine = textNotes
-      .split('\n')
-      .map((l) => l.trim())
-      .find((l) => l.length > 0 && !l.startsWith('http'));
-
-    lessons.push({
-      id: `${CHANNEL}-${postId}`,
-      postId,
-      title: firstLine ? firstLine.slice(0, 110) : `ደርስ #${postId}`,
-      date,
-      mediaType,
-      durationSec: null,
-      sizeBytes: null,
-      audioUrl,
-      telegramUrl: `https://t.me/${CHANNEL}/${postId}`,
-      embedUrl: `https://t.me/${CHANNEL}/${postId}?embed=1`,
-      textNotes,
-    });
+async function fetchHfTreeFiles(dirPath = ''): Promise<{ path: string; size: number }[]> {
+  const url = dirPath
+    ? `${HF_API_BASE}/${encodeURIComponent(dirPath)}?limit=1000`
+    : `${HF_API_BASE}?limit=1000`;
+  const res = await fetch(url);
+  if (!res.ok) return [];
+  const entries = (await res.json()) as { type: string; path: string; size?: number }[];
+  const files: { path: string; size: number }[] = [];
+  for (const entry of entries) {
+    if (entry.type === 'file') {
+      files.push({ path: entry.path, size: entry.size ?? 0 });
+    } else if (entry.type === 'directory') {
+      const sub = await fetchHfTreeFiles(entry.path);
+      files.push(...sub);
+    }
   }
-
-  return lessons;
+  return files;
 }
 
 export async function refreshCatalogFromTelegram(
   currentCatalog: DerseCatalog
 ): Promise<{ status: 'updated' | 'unavailable' | 'error'; catalog: DerseCatalog }> {
   try {
-    // 1. Try Hugging Face dataset catalog.json first
+    // 1. Try pre-built catalog/catalog.json on Hugging Face
     try {
       const hfRes = await fetch(HF_CATALOG_URL);
       if (hfRes.ok) {
@@ -100,39 +58,123 @@ export async function refreshCatalogFromTelegram(
         }
       }
     } catch {
-      // Fallback to Telegram public preview below
+      // Fallback to live Hugging Face tree API below
     }
 
-    // 2. Fallback to Telegram public preview
-    const response = await fetch(`https://t.me/s/${CHANNEL}`);
-    if (!response.ok) {
-      return { status: 'error', catalog: currentCatalog };
-    }
-    const finalUrl = response.url || '';
-    const html = await response.text();
-
-    if (!finalUrl.includes('/s/') || !html.includes('tgme_widget_message')) {
-      const updatedMeta: DerseCatalog = {
-        ...currentCatalog,
-        previewStatus: 'unavailable',
-        fetchedAt: new Date().toISOString(),
-      };
-      await saveCachedCatalog(updatedMeta);
-      return { status: 'unavailable', catalog: updatedMeta };
+    // 2. Fetch live files directly from Hugging Face dataset tree API
+    const liveFiles = await fetchHfTreeFiles('');
+    const mediaFiles = liveFiles.filter(
+      (f) => AUDIO_EXTS.test(f.path) || PDF_EXTS.test(f.path)
+    );
+    if (mediaFiles.length === 0) {
+      return { status: 'unavailable', catalog: currentCatalog };
     }
 
-    const lessons = parseClientHtml(html);
+    const existingUrls = new Set<string>();
+    for (const s of currentCatalog.series) {
+      for (const l of s.lessons) {
+        if (l.audioUrl) existingUrls.add(l.audioUrl);
+      }
+    }
+
+    const seriesMap = new Map<string, DerseSeries>();
+    let fallbackId = 300000;
+
+    const classifyHfItem = (title: string): { id: string; title: string; category: DerseSeries['category'] } => {
+      if (/ኡሱሉ|ሰላሰቱል|الأصول\s*الثلاثة|ثلاثة\s*الأصول/iu.test(title)) {
+        return { id: '01-usul-ath-thalathah', title: "1. ኡሱሉ'ሠላሠህ - ثلاثة الأصول", category: 'Aqeedah / Tawheed' };
+      }
+      if (/አርባ[ዑዒ]ን|الأربعون\s*النووية/iu.test(title)) {
+        return { id: '02-arbaun-an-nawawiyyah', title: '2. አርባዑን አነወዊየህ - الأربعون النووية', category: 'Hadith' };
+      }
+      if (/ተው[ሒሂ]ድ|كتاب\s*التوحيد/iu.test(title)) {
+        return { id: '03-kitab-at-tawhid', title: "3. ኪታቡ አት'ተውሒድ - كتاب التوحيد", category: 'Aqeedah / Tawheed' };
+      }
+      if (/አዕላሙ|أعلام\s*السنة/iu.test(title)) {
+        return { id: '04-alam-as-sunnah', title: '4. አዕላሙ ሱናህ - أعلام السنة المنشورة', category: 'Aqeedah / Tawheed' };
+      }
+      if (/በርበሃሪይ|شرح\s*السنة/iu.test(title)) {
+        return { id: '05-sharh-as-sunnah', title: '5. ሸርሁ ሱነህ በርበሃሪይ - شرح السنة', category: 'Aqeedah / Tawheed' };
+      }
+      if (/አጅዊበ|الأجوبة\s*المفيدة/iu.test(title)) {
+        return { id: '06-al-ajwibah-al-mufidah', title: '6. አል አጅዊበቱል ሙፊዳህ - الأجوبة المفيدة', category: 'Aqeedah / Tawheed' };
+      }
+      if (/ጀዘሪ|الجزرية/iu.test(title)) {
+        return { id: '07-al-jazariyyah', title: '7. አል-ጀዘሪየህ - الجزرية', category: 'Tafsir & Tajweed' };
+      }
+      if (/ቱ[ሕህ]ፈቱል|تحفة\s*الأطفال/iu.test(title)) {
+        return { id: '08-tuhfat-al-atfal', title: '8. ቱሕፈቱል አጥፋል - تحفة الأطفال', category: 'Tafsir & Tajweed' };
+      }
+      if (/ተፍሲር|تفسير/iu.test(title)) {
+        return { id: '10-usul-at-tafsir', title: '10. ሙቀዲመቱ ኡሱሊ ተፍሲር - مقدمة أصول التفسير', category: 'Tafsir & Tajweed' };
+      }
+      if (/መውሪድ|المورد\s*العذب/iu.test(title)) {
+        return { id: '13-al-mawrid-al-adhb', title: "13. አል-መውሪዱል ዐዝቡ'ዙላል - المورد العذب الزلال", category: 'Aqeedah / Tawheed' };
+      }
+      if (/ጠ[ሓሐ]ዊ|الطحاوية/iu.test(title)) {
+        return { id: '14-aqeedah-at-tahawiyyah', title: '14. አል ዐቂደቱ አጠሓዊያህ - العقيدة الطحاوية', category: 'Aqeedah / Tawheed' };
+      }
+      if (/ዋሲጢ|الواسطية/iu.test(title)) {
+        return { id: '17-aqeedah-al-wasitiyyah', title: '17. አል ዐቂደቱል ዋሲጢየህ - العقيدة الواسطية', category: 'Aqeedah / Tawheed' };
+      }
+      if (/ቡሉጉል|بلوغ\s*المرام/iu.test(title)) {
+        return { id: '18-bulugh-al-maram', title: '18. ቡሉጉል መራም - بلوغ المرام', category: 'Hadith' };
+      }
+      if (/ፊቅህ|ፊቅ|فقه|صلاة/iu.test(title)) {
+        return { id: '39-shurut-as-salah', title: '39. ሹሩጡ ሶላት - شروط الصلاة', category: 'Fiqh' };
+      }
+      if (/ወረቃት|الورقات|أصول\s*الفقه/iu.test(title)) {
+        return { id: '35-al-waraqat', title: '35. አል-ወረቃት - الورقات', category: 'Usul al-Fiqh' };
+      }
+      if (/ነሕው|ሙስተጧብ|النحو|الصرف|شذا/iu.test(title)) {
+        return { id: '12-an-nahw-al-mustatab-2', title: '12. አነ—ሕዉል ሙስተጧብ ክፍል ② - النحو المستطاب الجزء الثاني', category: 'Arabic Language' };
+      }
+      if (/መንሀጅ|منهج|الرد|መጅሙዑ|إعلام/iu.test(title)) {
+        return { id: '41-al-majmu-ar-rasin', title: '41. አልመጅሙዑ ረሲን - المجموع الرصين', category: 'Manhaj' };
+      }
+      return { id: 'other', title: 'Other / ሌሎች', category: 'Other Studies' };
+    };
+
+    for (const f of mediaFiles) {
+      const encodedUrl = `${HF_RESOLVE_BASE}/${f.path.split('/').map(encodeURIComponent).join('/')}`;
+      if (existingUrls.has(encodedUrl)) continue;
+      const isPdf = PDF_EXTS.test(f.path);
+      const base = f.path.split('/').pop() || f.path;
+      const title = base
+        .replace(/\.(mp3|m4a|ogg|opus|wav|aac|amr|flac|pdf)$/i, '')
+        .replace(/^\d+-/, '')
+        .replace(/[_-]+/g, ' ')
+        .trim();
+      const postId = fallbackId++;
+      const target = classifyHfItem(title);
+      if (!seriesMap.has(target.id)) {
+        seriesMap.set(target.id, {
+          id: target.id,
+          title: target.title,
+          category: target.category,
+          lessons: [],
+        });
+      }
+      seriesMap.get(target.id)!.lessons.push({
+        id: `hf-${postId}`,
+        postId,
+        title: title || base,
+        date: '',
+        mediaType: isPdf ? 'document' : 'audio',
+        durationSec: null,
+        sizeBytes: f.size,
+        audioUrl: encodedUrl,
+        telegramUrl: '',
+        embedUrl: '',
+        textNotes: '',
+      });
+    }
+
     const incoming: DerseCatalog = {
       channel: CHANNEL,
       previewStatus: 'available',
       fetchedAt: new Date().toISOString(),
-      series: [
-        {
-          id: 'other',
-          title: 'Other / ሌሎች',
-          lessons,
-        },
-      ],
+      series: Array.from(seriesMap.values()),
     };
 
     const merged = mergeCatalogs(currentCatalog, incoming);
@@ -161,9 +203,10 @@ export async function addManualLessonToCatalog(
           .replace(/[^\p{L}\p{N}]+/gu, '-')
           .replace(/^-+|-+$/g, '') || `series-${Date.now()}`;
 
-  const postId = params.postId && Number.isFinite(params.postId)
-    ? params.postId
-    : Math.floor(Date.now() / 1000);
+  const postId =
+    params.postId && Number.isFinite(params.postId)
+      ? params.postId
+      : Math.floor(Date.now() / 1000);
 
   const newLesson: DerseLesson = {
     id: `manual-${postId}-${Date.now()}`,
@@ -174,8 +217,8 @@ export async function addManualLessonToCatalog(
     durationSec: null,
     sizeBytes: null,
     audioUrl: null,
-    telegramUrl: `https://t.me/${CHANNEL}/${postId}`,
-    embedUrl: `https://t.me/${CHANNEL}/${postId}?embed=1`,
+    telegramUrl: '',
+    embedUrl: '',
     textNotes: (params.textNotes || '').trim(),
   };
 
