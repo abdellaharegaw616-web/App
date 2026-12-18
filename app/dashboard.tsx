@@ -118,7 +118,7 @@ export default function StudentDashboardScreen() {
               <View style={styles.nameRow}>
                 <Text style={[styles.studentName, { color: palette.text }]}>
                   {userData.studentName ||
-                    (isAm ? 'ተማሪ (Guest Student)' : isAr ? 'طالب (ضيف)' : 'Guest Student')}
+                    (isAm ? 'ጧሊበል ዒልም (ተማሪ)' : isAr ? 'طالب علم' : 'Seeker of Knowledge')}
                 </Text>
                 <Pressable onPress={() => setEditingName(true)} hitSlop={8}>
                   <Ionicons name="create-outline" size={18} color={palette.primary} />

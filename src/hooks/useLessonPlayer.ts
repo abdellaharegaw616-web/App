@@ -6,13 +6,15 @@ import { DerseLesson } from '../types/derse';
 export const PLAYBACK_SPEEDS = [0.75, 1, 1.25, 1.5, 2] as const;
 export const SLEEP_TIMER_OPTIONS = [0, 10, 15, 30, 45, 60] as const;
 
-export function useLessonPlayer(lesson: DerseLesson | null) {
+export function useLessonPlayer(lesson: DerseLesson | null, onFinish?: () => void) {
   const { userData, savePosition, toggleCompleted } = useDerse();
   const [speed, setSpeedState] = useState<number>(1);
   const [sleepMinutes, setSleepMinutes] = useState<number>(0);
   const [sleepRemainingSec, setSleepRemainingSec] = useState<number>(0);
   const restoredForLessonRef = useRef<string | null>(null);
   const lastSavedSecRef = useRef<number>(0);
+  const onFinishRef = useRef(onFinish);
+  onFinishRef.current = onFinish;
 
   const playableUri = useMemo(() => {
     if (!lesson) return null;
@@ -23,7 +25,17 @@ export function useLessonPlayer(lesson: DerseLesson | null) {
     return lesson.audioUrl ?? null;
   }, [lesson, userData.downloads, userData.importedAudio]);
 
-  const player = useAudioPlayer(playableUri ? { uri: playableUri } : null);
+  const isRemoteHttp = Boolean(playableUri && /^https?:\/\//i.test(playableUri));
+  const [wantsPlay, setWantsPlay] = useState(false);
+
+  const player = useAudioPlayer(
+    playableUri ? { uri: playableUri } : null,
+    {
+      updateInterval: 250,
+      downloadFirst: isRemoteHttp,
+      keepAudioSessionActive: true,
+    }
+  );
   const status = useAudioPlayerStatus(player);
 
   // Configure background audio playback
@@ -35,16 +47,24 @@ export function useLessonPlayer(lesson: DerseLesson | null) {
     }).catch(() => {});
   }, []);
 
-  // Restore saved position when audio loads
+  // Restore saved position and start pending playback when audio loads
   useEffect(() => {
     if (!lesson || !playableUri || !status.isLoaded) return;
-    if (restoredForLessonRef.current === lesson.id) return;
-    restoredForLessonRef.current = lesson.id;
-    const savedPos = userData.lessonStates[lesson.id]?.lastPositionSec ?? 0;
-    if (savedPos > 2 && status.duration > 0 && savedPos < status.duration - 2) {
-      player.seekTo(savedPos).catch(() => {});
+    if (restoredForLessonRef.current !== lesson.id) {
+      restoredForLessonRef.current = lesson.id;
+      const savedPos = userData.lessonStates[lesson.id]?.lastPositionSec ?? 0;
+      if (savedPos > 2 && status.duration > 0 && savedPos < status.duration - 2) {
+        player.seekTo(savedPos).catch(() => {});
+      }
+      if (speed !== 1) {
+        player.setPlaybackRate(speed);
+      }
     }
-  }, [lesson, playableUri, status.isLoaded, status.duration, player, userData.lessonStates]);
+    if (wantsPlay && !status.playing) {
+      setWantsPlay(false);
+      player.play();
+    }
+  }, [lesson, playableUri, status.isLoaded, status.duration, status.playing, wantsPlay, speed, player, userData.lessonStates]);
 
   // Periodically save position
   useEffect(() => {
@@ -56,12 +76,13 @@ export function useLessonPlayer(lesson: DerseLesson | null) {
     }
   }, [lesson, status.isLoaded, status.currentTime, savePosition]);
 
-  // Mark completed on finish
+  // Mark completed on finish and notify caller
   useEffect(() => {
     if (!lesson) return;
     if (status.didJustFinish) {
       toggleCompleted(lesson.id, true).catch(() => {});
       savePosition(lesson.id, 0).catch(() => {});
+      onFinishRef.current?.();
     }
   }, [lesson, status.didJustFinish, toggleCompleted, savePosition]);
 
@@ -89,14 +110,19 @@ export function useLessonPlayer(lesson: DerseLesson | null) {
   const togglePlayPause = useCallback(() => {
     if (!playableUri) return;
     if (status.playing) {
+      setWantsPlay(false);
       player.pause();
       if (lesson) {
         savePosition(lesson.id, Math.floor(status.currentTime || 0)).catch(() => {});
       }
-    } else {
+    } else if (status.isLoaded) {
+      setWantsPlay(false);
       player.play();
+    } else {
+      // Source is still downloading/loading; auto-play as soon as status.isLoaded becomes true
+      setWantsPlay((prev) => !prev);
     }
-  }, [playableUri, status.playing, status.currentTime, player, lesson, savePosition]);
+  }, [playableUri, status.playing, status.isLoaded, status.currentTime, player, lesson, savePosition]);
 
   const seekTo = useCallback(
     async (seconds: number) => {
@@ -130,7 +156,7 @@ export function useLessonPlayer(lesson: DerseLesson | null) {
     playableUri,
     isLoaded: status.isLoaded,
     isPlaying: status.playing,
-    isBuffering: status.isBuffering,
+    isBuffering: status.isBuffering || (wantsPlay && !status.isLoaded),
     currentTime: status.currentTime || 0,
     duration: status.duration || lesson?.durationSec || 0,
     speed,

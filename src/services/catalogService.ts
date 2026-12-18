@@ -24,20 +24,25 @@ export async function getInitialCatalog(): Promise<DerseCatalog> {
 }
 
 async function fetchHfTreeFiles(dirPath = ''): Promise<{ path: string; size: number }[]> {
-  const url = dirPath
+  let nextUrl: string | null = dirPath
     ? `${HF_API_BASE}/${encodeURIComponent(dirPath)}?limit=1000`
     : `${HF_API_BASE}?limit=1000`;
-  const res = await fetch(url);
-  if (!res.ok) return [];
-  const entries = (await res.json()) as { type: string; path: string; size?: number }[];
   const files: { path: string; size: number }[] = [];
-  for (const entry of entries) {
-    if (entry.type === 'file') {
-      files.push({ path: entry.path, size: entry.size ?? 0 });
-    } else if (entry.type === 'directory') {
-      const sub = await fetchHfTreeFiles(entry.path);
-      files.push(...sub);
+  while (nextUrl) {
+    const res: Response = await fetch(nextUrl);
+    if (!res.ok) break;
+    const entries = (await res.json()) as { type: string; path: string; size?: number }[];
+    for (const entry of entries) {
+      if (entry.type === 'file') {
+        files.push({ path: entry.path, size: entry.size ?? 0 });
+      } else if (entry.type === 'directory') {
+        const sub = await fetchHfTreeFiles(entry.path);
+        files.push(...sub);
+      }
     }
+    const linkHeader = res.headers.get('link') || '';
+    const nextMatch = linkHeader.match(/<([^>]+)>;\s*rel="next"/i);
+    nextUrl = nextMatch ? nextMatch[1] : null;
   }
   return files;
 }
@@ -80,41 +85,51 @@ export async function refreshCatalogFromTelegram(
     const seriesMap = new Map<string, DerseSeries>();
     let fallbackId = 300000;
 
-    const classifyHfItem = (title: string): { id: string; title: string; category: DerseSeries['category'] } => {
-      if (/ኡሱሉ|ሰላሰቱል|الأصول\s*الثلاثة|ثلاثة\s*الأصول/iu.test(title)) {
+    const normalizeForMatch = (text: string) =>
+      text
+        .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+        .replace(/[أإآ]/g, 'ا')
+        .replace(/ى/g, 'ي')
+        .replace(/ة/g, 'ه')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+    const classifyHfItem = (rawTitle: string): { id: string; title: string; category: DerseSeries['category'] } => {
+      const title = normalizeForMatch(rawTitle);
+      if (/ኡሱሉ|ኡሡል|ሰላሰቱል|اصول\s*الثلاثه|ثلاثه\s*الاصول/iu.test(title)) {
         return { id: '01-usul-ath-thalathah', title: "1. ኡሱሉ'ሠላሠህ - ثلاثة الأصول", category: 'Aqeedah / Tawheed' };
       }
-      if (/አርባ[ዑዒ]ን|الأربعون\s*النووية/iu.test(title)) {
+      if (/አርባ[ዑዒ]ን|(?:ال)?اربع[وي]ن\s*النوويه/iu.test(title)) {
         return { id: '02-arbaun-an-nawawiyyah', title: '2. አርባዑን አነወዊየህ - الأربعون النووية', category: 'Hadith' };
       }
       if (/ተው[ሒሂ]ድ|كتاب\s*التوحيد/iu.test(title)) {
         return { id: '03-kitab-at-tawhid', title: "3. ኪታቡ አት'ተውሒድ - كتاب التوحيد", category: 'Aqeedah / Tawheed' };
       }
-      if (/አዕላሙ|أعلام\s*السنة/iu.test(title)) {
+      if (/አዕላሙ|اعلام\s*السنه/iu.test(title)) {
         return { id: '04-alam-as-sunnah', title: '4. አዕላሙ ሱናህ - أعلام السنة المنشورة', category: 'Aqeedah / Tawheed' };
       }
-      if (/በርበሃሪይ|شرح\s*السنة/iu.test(title)) {
+      if (/በርበሃሪይ|شرح\s*السنه/iu.test(title)) {
         return { id: '05-sharh-as-sunnah', title: '5. ሸርሁ ሱነህ በርበሃሪይ - شرح السنة', category: 'Aqeedah / Tawheed' };
       }
-      if (/አጅዊበ|الأجوبة\s*المفيدة/iu.test(title)) {
-        return { id: '06-al-ajwibah-al-mufidah', title: '6. አል አጅዊበቱል ሙፊዳህ - الأجوبة المفيدة', category: 'Aqeedah / Tawheed' };
+      if (/አጅዊበ|አጂዊበ|الاجوبه\s*المفيده/iu.test(title)) {
+        return { id: '06-al-ajwibah-al-mufidah', title: '6. አል አጅዊበቱል ሙፊዳህ - الأجوبة المفيدة', category: 'Manhaj' };
       }
-      if (/ጀዘሪ|الجزرية/iu.test(title)) {
+      if (/ጀዘሪ|الجزريه/iu.test(title)) {
         return { id: '07-al-jazariyyah', title: '7. አል-ጀዘሪየህ - الجزرية', category: 'Tafsir & Tajweed' };
       }
-      if (/ቱ[ሕህ]ፈቱል|تحفة\s*الأطفال/iu.test(title)) {
+      if (/ቱ[ሕህ]ፈቱል|تحفه\s*الاطفال/iu.test(title)) {
         return { id: '08-tuhfat-al-atfal', title: '8. ቱሕፈቱል አጥፋል - تحفة الأطفال', category: 'Tafsir & Tajweed' };
       }
       if (/ተፍሲር|تفسير/iu.test(title)) {
         return { id: '10-usul-at-tafsir', title: '10. ሙቀዲመቱ ኡሱሊ ተፍሲር - مقدمة أصول التفسير', category: 'Tafsir & Tajweed' };
       }
-      if (/መውሪድ|المورد\s*العذب/iu.test(title)) {
+      if (/መውሪድ|المورد\s*الع[ذز]ب/iu.test(title)) {
         return { id: '13-al-mawrid-al-adhb', title: "13. አል-መውሪዱል ዐዝቡ'ዙላል - المورد العذب الزلال", category: 'Aqeedah / Tawheed' };
       }
-      if (/ጠ[ሓሐ]ዊ|الطحاوية/iu.test(title)) {
+      if (/ጠ[ሓሐ]ዊ|الطحاويه/iu.test(title)) {
         return { id: '14-aqeedah-at-tahawiyyah', title: '14. አል ዐቂደቱ አጠሓዊያህ - العقيدة الطحاوية', category: 'Aqeedah / Tawheed' };
       }
-      if (/ዋሲጢ|الواسطية/iu.test(title)) {
+      if (/ዋሲጢ|الواسطيه/iu.test(title)) {
         return { id: '17-aqeedah-al-wasitiyyah', title: '17. አል ዐቂደቱል ዋሲጢየህ - العقيدة الواسطية', category: 'Aqeedah / Tawheed' };
       }
       if (/ቡሉጉል|بلوغ\s*المرام/iu.test(title)) {

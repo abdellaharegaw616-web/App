@@ -1,12 +1,15 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
 import React from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDerse } from '@/src/context/DerseContext';
 import { FONT_FAMILY } from '@/src/theme/durusTheme';
 
 export default function TabLayout() {
   const { palette, t, userData } = useDerse();
+  const insets = useSafeAreaInsets();
   const downloadedCount = Object.keys(userData.downloads).length;
+  const bottomPad = Math.max(insets.bottom, 8);
 
   return (
     <Tabs
@@ -17,8 +20,9 @@ export default function TabLayout() {
         tabBarStyle: {
           backgroundColor: palette.surface,
           borderTopColor: palette.border,
-          height: 64,
-          paddingBottom: 8,
+          borderTopWidth: 1,
+          height: 56 + bottomPad,
+          paddingBottom: bottomPad,
           paddingTop: 6,
         },
         tabBarLabelStyle: {
@@ -31,8 +35,8 @@ export default function TabLayout() {
         name="index"
         options={{
           title: t('tabHome'),
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="home-outline" size={size} color={String(color)} />
+          tabBarIcon: ({ color, size, focused }) => (
+            <Ionicons name={focused ? 'home' : 'home-outline'} size={size} color={String(color)} />
           ),
         }}
       />
@@ -40,8 +44,8 @@ export default function TabLayout() {
         name="library"
         options={{
           title: t('tabLibrary'),
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="library-outline" size={size} color={String(color)} />
+          tabBarIcon: ({ color, size, focused }) => (
+            <Ionicons name={focused ? 'library' : 'library-outline'} size={size} color={String(color)} />
           ),
         }}
       />
@@ -51,8 +55,12 @@ export default function TabLayout() {
           title: t('tabDownloads'),
           tabBarBadge: downloadedCount > 0 ? downloadedCount : undefined,
           tabBarBadgeStyle: { backgroundColor: palette.primary, color: '#FFFFFF', fontSize: 10 },
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="arrow-down-circle-outline" size={size} color={String(color)} />
+          tabBarIcon: ({ color, size, focused }) => (
+            <Ionicons
+              name={focused ? 'arrow-down-circle' : 'arrow-down-circle-outline'}
+              size={size}
+              color={String(color)}
+            />
           ),
         }}
       />
@@ -60,8 +68,12 @@ export default function TabLayout() {
         name="fatwa"
         options={{
           title: t('tabFatwa'),
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="help-circle-outline" size={size} color={String(color)} />
+          tabBarIcon: ({ color, size, focused }) => (
+            <Ionicons
+              name={focused ? 'help-circle' : 'help-circle-outline'}
+              size={size}
+              color={String(color)}
+            />
           ),
         }}
       />
@@ -69,8 +81,12 @@ export default function TabLayout() {
         name="more"
         options={{
           title: t('tabMore'),
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="ellipsis-horizontal-circle-outline" size={size} color={String(color)} />
+          tabBarIcon: ({ color, size, focused }) => (
+            <Ionicons
+              name={focused ? 'ellipsis-horizontal-circle' : 'ellipsis-horizontal-circle-outline'}
+              size={size}
+              color={String(color)}
+            />
           ),
         }}
       />

@@ -57,27 +57,45 @@ export function TopHeaderBar({ showBack = false, onProfilePress }: TopHeaderBarP
 
         <View style={styles.titleWrap}>
           <Text style={[styles.title, { color: palette.text }]} numberOfLines={1}>
-            Salafi Durus App
+            Salafi Durus
           </Text>
           <View style={styles.subRow}>
             <Pressable
               onPress={() => updateSettings({ offlineMode: !isOffline })}
               style={[
                 styles.statusPill,
-                { backgroundColor: isOffline ? '#DCFCE7' : palette.surfaceElevated },
+                {
+                  backgroundColor: isOffline
+                    ? isDark
+                      ? 'rgba(34, 197, 94, 0.18)'
+                      : '#DCFCE7'
+                    : palette.primarySoft,
+                },
               ]}
               accessibilityRole="button"
             >
               <View
                 style={[
                   styles.statusDot,
-                  { backgroundColor: isOffline ? '#16A34A' : palette.primary },
+                  {
+                    backgroundColor: isOffline
+                      ? isDark
+                        ? '#4ADE80'
+                        : '#16A34A'
+                      : palette.primary,
+                  },
                 ]}
               />
               <Text
                 style={[
                   styles.statusText,
-                  { color: isOffline ? '#15803D' : palette.primary },
+                  {
+                    color: isOffline
+                      ? isDark
+                        ? '#4ADE80'
+                        : '#15803D'
+                      : palette.primary,
+                  },
                 ]}
               >
                 {isOffline ? 'Offline' : 'Online'}

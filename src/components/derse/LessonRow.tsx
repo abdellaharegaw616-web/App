@@ -38,7 +38,6 @@ export const LessonRow = React.memo(function LessonRow({
 
   const numLabel = String(index + 1).padStart(2, '0');
   const durationText = lesson.durationSec ? formatDuration(lesson.durationSec) : '--:--';
-  const sizeText = lesson.sizeBytes ? ` • ${formatBytes(lesson.sizeBytes)}` : '';
 
   return (
     <Pressable
@@ -74,10 +73,18 @@ export const LessonRow = React.memo(function LessonRow({
         </MixedText>
 
         <View style={styles.metaRow}>
-          <Text style={[styles.meta, { color: palette.textMuted }]}>
-            {durationText}
-            {sizeText}
-          </Text>
+          <View style={[styles.metaPill, { backgroundColor: palette.surfaceElevated }]}>
+            <Ionicons name="time-outline" size={12} color={palette.primary} />
+            <Text style={[styles.meta, { color: palette.textMuted }]}>{durationText}</Text>
+          </View>
+          {lesson.sizeBytes ? (
+            <View style={[styles.metaPill, { backgroundColor: palette.surfaceElevated }]}>
+              <Ionicons name="disc-outline" size={12} color={palette.primary} />
+              <Text style={[styles.meta, { color: palette.textMuted }]}>
+                {formatBytes(lesson.sizeBytes)}
+              </Text>
+            </View>
+          ) : null}
           {isDownloaded ? (
             <Ionicons name="cloud-done" size={14} color={palette.primary} />
           ) : null}
@@ -172,7 +179,16 @@ const styles = StyleSheet.create({
   metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexWrap: 'wrap',
     gap: 6,
+  },
+  metaPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 10,
   },
   meta: {
     fontFamily: FONT_FAMILY.regular,

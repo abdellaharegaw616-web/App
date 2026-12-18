@@ -14,7 +14,7 @@ import {
 } from 'react-native';
 import { TopHeaderBar } from '@/src/components/derse/TopHeaderBar';
 import { useDerse } from '@/src/context/DerseContext';
-import { FONT_FAMILY } from '@/src/theme/durusTheme';
+import { CARD_ELEVATION, FONT_FAMILY } from '@/src/theme/durusTheme';
 import { LanguageCode } from '@/src/types/derse';
 
 export default function MoreScreen() {
@@ -55,10 +55,14 @@ export default function MoreScreen() {
       <TopHeaderBar />
 
       <ScrollView contentContainerStyle={styles.content}>
-        {/* Guest Student Card */}
+        {/* Student Profile Card */}
         <Pressable
           onPress={() => router.push('/dashboard')}
-          style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }]}
+          style={[
+            styles.card,
+            CARD_ELEVATION,
+            { backgroundColor: palette.surface, borderColor: palette.border },
+          ]}
         >
           <View style={styles.rowCenter}>
             <View style={[styles.avatar, { backgroundColor: palette.primarySoft }]}>
@@ -67,7 +71,7 @@ export default function MoreScreen() {
             <View style={styles.flex1}>
               <Text style={[styles.boldTitle, { color: palette.text }]}>
                 {userData.studentName ||
-                  (isAm ? 'ተማሪ (Guest Student)' : isAr ? 'طالب (ضيف)' : 'Guest Student')}
+                  (isAm ? 'ጧሊበል ዒልም (ተማሪ)' : isAr ? 'طالب علم' : 'Seeker of Knowledge')}
               </Text>
               <Text style={[styles.mutedText, { color: palette.textMuted }]}>
                 ★ {completedCount} {t('completed')} •{' '}
@@ -96,8 +100,14 @@ export default function MoreScreen() {
           </View>
         </Pressable>
 
-        {/* Hugging Face Source Card */}
-        <View style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }]}>
+        {/* Archive Source Card */}
+        <View
+          style={[
+            styles.card,
+            CARD_ELEVATION,
+            { backgroundColor: palette.surface, borderColor: palette.border },
+          ]}
+        >
           <View style={styles.rowCenter}>
             <Image
               source={require('../../assets/images/sheikh-logo.jpg')}
@@ -109,7 +119,11 @@ export default function MoreScreen() {
                 {catalog.channelTitle || t('sheikhName')}
               </Text>
               <Text style={[styles.mutedText, { color: palette.primary }]}>
-                Hugging Face: AbdellahO/ABUZER
+                {isAm
+                  ? `የተደራጀ የደርስ ማህደር • ${catalog.series.length} ኪታቦች`
+                  : isAr
+                  ? `أرشيف الدروس المنظم • ${catalog.series.length} سلسلة`
+                  : `Organized Audio & Kitab Archive • ${catalog.series.length} series`}
               </Text>
             </View>
           </View>
@@ -203,7 +217,11 @@ export default function MoreScreen() {
                 {isRefreshing ? t('refreshing') : t('refreshCatalog')}
               </Text>
               <Text style={[styles.mutedText, { color: palette.textMuted }]}>
-                AbdellahO/ABUZER
+                {isAm
+                  ? 'አዳዲስ ትምህርቶችንና ኪታቦችን ይፈትሹ'
+                  : isAr
+                  ? 'التحقق من الدروس والكتب الجديدة'
+                  : 'Check for new lessons & PDFs'}
               </Text>
             </View>
             <Ionicons name="chevron-forward" size={18} color={palette.textMuted} />

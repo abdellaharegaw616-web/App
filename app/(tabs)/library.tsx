@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
-import React, { useMemo, useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   FlatList,
   Pressable,
@@ -107,10 +107,19 @@ const CATEGORY_TILES: CategoryTile[] = [
 ];
 
 export default function LibraryScreen() {
+  const { segment: initialSegment } = useLocalSearchParams<{ segment?: string }>();
   const { catalog, userData, lang, palette, t } = useDerse();
   const { downloads, downloadLesson } = useDownloads();
 
-  const [segment, setSegment] = useState<LibrarySegment>('categories');
+  const [segment, setSegment] = useState<LibrarySegment>(
+    initialSegment === 'pdf' || initialSegment === 'series' ? initialSegment : 'categories'
+  );
+
+  useEffect(() => {
+    if (initialSegment === 'pdf' || initialSegment === 'series' || initialSegment === 'categories') {
+      setSegment(initialSegment);
+    }
+  }, [initialSegment]);
   const [query, setQuery] = useState('');
   const [selectedCategoryKey, setSelectedCategoryKey] = useState<string | null>(null);
 

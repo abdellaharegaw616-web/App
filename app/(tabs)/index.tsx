@@ -47,6 +47,7 @@ export default function HomeScreen() {
     isLoading,
     isRefreshing,
     lang,
+    isDark,
     palette,
     t,
     refreshCatalog,
@@ -130,10 +131,10 @@ export default function HomeScreen() {
                 {userData.studentName
                   ? userData.studentName
                   : isAm
-                  ? 'እንኳን በደህና መጡ፣ ተማሪ (Guest Student)'
+                  ? 'እንኳን በደህና መጡ፣ ጧሊበል ዒልም'
                   : isAr
                   ? 'مرحباً بك يا طالب العلم'
-                  : 'Welcome, Guest Student'}
+                  : 'Welcome, Seeker of Knowledge'}
               </Text>
               <MixedText style={styles.heroSubDesc} numberOfLines={2}>
                 {catalog.channelTitle || t('sheikhName')}
@@ -213,7 +214,7 @@ export default function HomeScreen() {
           ) : null}
         </View>
 
-        {/* Hugging Face Sync Bar */}
+        {/* Library Sync Bar */}
         <View
           style={[
             styles.syncBar,
@@ -221,20 +222,27 @@ export default function HomeScreen() {
             { backgroundColor: palette.surface, borderColor: palette.border },
           ]}
         >
-          <View style={[styles.syncDot, { backgroundColor: '#F59E0B' }]} />
+          <View
+            style={[
+              styles.syncDot,
+              { backgroundColor: isRefreshing ? '#F59E0B' : palette.success },
+            ]}
+          />
           <Text style={[styles.syncText, { color: palette.text }]} numberOfLines={1}>
             {statusMessage
               ? statusMessage
+              : isRefreshing
+              ? t('refreshing')
               : isAm
-              ? 'ከHugging Face ጋር በማመሳሰል ላይ...'
+              ? 'የደርስ ማውጫ • ዝግጁ'
               : isAr
-              ? 'مزامنة الدروس من Hugging Face...'
-              : 'Sync lessons from Hugging Face (ABUZER)'}
+              ? 'مكتبة الدروس • جاهزة'
+              : 'Lesson Library • Up to date'}
           </Text>
           <Pressable
             onPress={handleRefresh}
             disabled={isRefreshing}
-            style={[styles.syncBtn, { borderColor: palette.border }]}
+            style={[styles.syncBtn, { borderColor: palette.border, backgroundColor: palette.primarySoft }]}
           >
             <Ionicons name="sync" size={15} color={palette.primary} />
           </Pressable>
@@ -276,12 +284,25 @@ export default function HomeScreen() {
           style={[
             styles.hadithCard,
             CARD_ELEVATION,
-            { backgroundColor: '#FEFCE8', borderColor: '#FDE68A' },
+            {
+              backgroundColor: isDark ? '#132420' : '#FEFCE8',
+              borderColor: isDark ? '#244A42' : '#FDE68A',
+            },
           ]}
         >
           <View style={styles.hadithTop}>
-            <View style={styles.hadithBadge}>
-              <Text style={styles.hadithBadgeText}>
+            <View
+              style={[
+                styles.hadithBadge,
+                { backgroundColor: isDark ? 'rgba(245, 158, 11, 0.18)' : '#FEF08A' },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.hadithBadgeText,
+                  { color: isDark ? '#FDE68A' : '#854D0E' },
+                ]}
+              >
                 ✨{' '}
                 {isAm
                   ? 'የዕለቱ የዒልም መልዕክት'
@@ -291,14 +312,16 @@ export default function HomeScreen() {
               </Text>
             </View>
             <Pressable onPress={() => setHadithIdx((i) => i + 1)}>
-              <Text style={styles.hadithNext}>
+              <Text style={[styles.hadithNext, { color: isDark ? '#FDE68A' : '#92400E' }]}>
                 {isAm ? 'ቀጣይ ›' : isAr ? 'التالي ›' : 'Next ›'}
               </Text>
             </Pressable>
           </View>
 
-          <Text style={styles.hadithArabic}>{currentHadith.arabic}</Text>
-          <Text style={styles.hadithTrans}>
+          <Text style={[styles.hadithArabic, { color: isDark ? '#FDE68A' : '#08332C' }]}>
+            {currentHadith.arabic}
+          </Text>
+          <Text style={[styles.hadithTrans, { color: isDark ? '#D1FAE5' : '#475569' }]}>
             {isAm ? currentHadith.am : isAr ? currentHadith.ar : currentHadith.en}
           </Text>
         </View>
