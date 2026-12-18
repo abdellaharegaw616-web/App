@@ -81,16 +81,18 @@ export default function HomeScreen() {
     [catalog.series]
   );
 
-  const resumeLesson = useMemo(() => {
+  const resumeLesson = (() => {
+    const states = userData.lessonStates;
     for (const s of catalog.series) {
       for (const l of s.lessons) {
-        if ((userData.lessonStates[l.id]?.lastPositionSec ?? 0) > 0) {
-          return { lesson: l, pos: userData.lessonStates[l.id].lastPositionSec };
+        const pos = states[l.id]?.lastPositionSec ?? 0;
+        if (pos > 0) {
+          return { lesson: l, pos };
         }
       }
     }
     return null;
-  }, [catalog.series, userData.lessonStates]);
+  })();
 
   const filteredSeries = useMemo(() => {
     if (!query.trim()) return catalog.series.slice(0, 6);
@@ -189,6 +191,72 @@ export default function HomeScreen() {
               </Text>
             </Pressable>
           </View>
+        </View>
+
+        {/* 3-Card Quick Browse Grid */}
+        <View style={styles.quickGrid}>
+          <Pressable
+            onPress={() =>
+              router.push({ pathname: '/(tabs)/library', params: { segment: 'categories' } })
+            }
+            style={[
+              styles.quickTile,
+              CARD_ELEVATION,
+              { backgroundColor: palette.surface, borderColor: palette.border },
+            ]}
+          >
+            <View style={[styles.quickIconBox, { backgroundColor: palette.primarySoft }]}>
+              <Ionicons name="grid-outline" size={20} color={palette.primary} />
+            </View>
+            <Text style={[styles.quickTitle, { color: palette.text }]} numberOfLines={1}>
+              {isAm ? 'ምድቦች' : isAr ? 'التصنيفات' : 'Categories'}
+            </Text>
+            <Text style={[styles.quickSub, { color: palette.textMuted }]} numberOfLines={1}>
+              {isAm ? '8 ዘርፎች' : isAr ? '8 أقسام' : '8 Topics'}
+            </Text>
+          </Pressable>
+
+          <Pressable
+            onPress={() =>
+              router.push({ pathname: '/(tabs)/library', params: { segment: 'series' } })
+            }
+            style={[
+              styles.quickTile,
+              CARD_ELEVATION,
+              { backgroundColor: palette.surface, borderColor: palette.border },
+            ]}
+          >
+            <View style={[styles.quickIconBox, { backgroundColor: palette.primarySoft }]}>
+              <Ionicons name="albums-outline" size={20} color={palette.primary} />
+            </View>
+            <Text style={[styles.quickTitle, { color: palette.text }]} numberOfLines={1}>
+              {t('seriesLabel')}
+            </Text>
+            <Text style={[styles.quickSub, { color: palette.textMuted }]} numberOfLines={1}>
+              {catalog.series.length} {isAm ? 'ኪታቦች' : isAr ? 'كتاب' : 'Books'}
+            </Text>
+          </Pressable>
+
+          <Pressable
+            onPress={() =>
+              router.push({ pathname: '/(tabs)/library', params: { segment: 'pdf' } })
+            }
+            style={[
+              styles.quickTile,
+              CARD_ELEVATION,
+              { backgroundColor: palette.surface, borderColor: palette.border },
+            ]}
+          >
+            <View style={[styles.quickIconBox, { backgroundColor: palette.primarySoft }]}>
+              <Ionicons name="document-text-outline" size={20} color={palette.primary} />
+            </View>
+            <Text style={[styles.quickTitle, { color: palette.text }]} numberOfLines={1}>
+              {isAm ? 'ኪታቦች' : isAr ? 'الكتب PDF' : 'Kitab PDFs'}
+            </Text>
+            <Text style={[styles.quickSub, { color: palette.textMuted }]} numberOfLines={1}>
+              {pdfCount} PDF
+            </Text>
+          </Pressable>
         </View>
 
         {/* Search Bar */}
@@ -433,6 +501,27 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   heroGhostText: { color: '#FFFFFF', fontFamily: FONT_FAMILY.bold, fontSize: 12 },
+  quickGrid: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  quickTile: {
+    flex: 1,
+    borderRadius: 16,
+    borderWidth: 1,
+    padding: 12,
+    alignItems: 'center',
+    gap: 6,
+  },
+  quickIconBox: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  quickTitle: { fontFamily: FONT_FAMILY.bold, fontSize: 13 },
+  quickSub: { fontFamily: FONT_FAMILY.regular, fontSize: 11 },
   searchBox: {
     flexDirection: 'row',
     alignItems: 'center',

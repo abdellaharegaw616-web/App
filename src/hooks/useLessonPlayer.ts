@@ -6,15 +6,23 @@ import { DerseLesson } from '../types/derse';
 export const PLAYBACK_SPEEDS = [0.75, 1, 1.25, 1.5, 2] as const;
 export const SLEEP_TIMER_OPTIONS = [0, 10, 15, 30, 45, 60] as const;
 
-export function useLessonPlayer(lesson: DerseLesson | null, onFinish?: () => void) {
+export function useLessonPlayer(
+  lesson: DerseLesson | null,
+  onFinish?: () => void,
+  autoStart = false
+) {
   const { userData, savePosition, toggleCompleted } = useDerse();
   const [speed, setSpeedState] = useState<number>(1);
   const [sleepMinutes, setSleepMinutes] = useState<number>(0);
   const [sleepRemainingSec, setSleepRemainingSec] = useState<number>(0);
   const restoredForLessonRef = useRef<string | null>(null);
   const lastSavedSecRef = useRef<number>(0);
+  const pendingSeekSecRef = useRef<number | null>(null);
+  const [optimisticTime, setOptimisticTime] = useState<number | null>(null);
   const onFinishRef = useRef(onFinish);
-  onFinishRef.current = onFinish;
+  useEffect(() => {
+    onFinishRef.current = onFinish;
+  }, [onFinish]);
 
   const playableUri = useMemo(() => {
     if (!lesson) return null;
@@ -26,7 +34,7 @@ export function useLessonPlayer(lesson: DerseLesson | null, onFinish?: () => voi
   }, [lesson, userData.downloads, userData.importedAudio]);
 
   const isRemoteHttp = Boolean(playableUri && /^https?:\/\//i.test(playableUri));
-  const [wantsPlay, setWantsPlay] = useState(false);
+  const [wantsPlay, setWantsPlay] = useState(autoStart);
 
   const player = useAudioPlayer(
     playableUri ? { uri: playableUri } : null,
@@ -52,16 +60,24 @@ export function useLessonPlayer(lesson: DerseLesson | null, onFinish?: () => voi
     if (!lesson || !playableUri || !status.isLoaded) return;
     if (restoredForLessonRef.current !== lesson.id) {
       restoredForLessonRef.current = lesson.id;
-      const savedPos = userData.lessonStates[lesson.id]?.lastPositionSec ?? 0;
-      if (savedPos > 2 && status.duration > 0 && savedPos < status.duration - 2) {
-        player.seekTo(savedPos).catch(() => {});
+      const targetPos =
+        pendingSeekSecRef.current !== null
+          ? pendingSeekSecRef.current
+          : userData.lessonStates[lesson.id]?.lastPositionSec ?? 0;
+      pendingSeekSecRef.current = null;
+      if (targetPos > 2 && (status.duration <= 0 || targetPos < status.duration - 2)) {
+        player.seekTo(targetPos).catch(() => {});
       }
       if (speed !== 1) {
         player.setPlaybackRate(speed);
       }
+    } else if (pendingSeekSecRef.current !== null) {
+      const targetPos = pendingSeekSecRef.current;
+      pendingSeekSecRef.current = null;
+      player.seekTo(targetPos).catch(() => {});
     }
     if (wantsPlay && !status.playing) {
-      setWantsPlay(false);
+      queueMicrotask(() => setWantsPlay(false));
       player.play();
     }
   }, [lesson, playableUri, status.isLoaded, status.duration, status.playing, wantsPlay, speed, player, userData.lessonStates]);
@@ -87,12 +103,13 @@ export function useLessonPlayer(lesson: DerseLesson | null, onFinish?: () => voi
   }, [lesson, status.didJustFinish, toggleCompleted, savePosition]);
 
   // Sleep timer countdown
+  const updateSleepMinutes = useCallback((mins: number) => {
+    setSleepMinutes(mins);
+    setSleepRemainingSec(mins > 0 ? mins * 60 : 0);
+  }, []);
+
   useEffect(() => {
-    if (sleepMinutes <= 0) {
-      setSleepRemainingSec(0);
-      return;
-    }
-    setSleepRemainingSec(sleepMinutes * 60);
+    if (sleepMinutes <= 0) return;
     const interval = setInterval(() => {
       setSleepRemainingSec((prev) => {
         if (prev <= 1) {
@@ -126,14 +143,25 @@ export function useLessonPlayer(lesson: DerseLesson | null, onFinish?: () => voi
 
   const seekTo = useCallback(
     async (seconds: number) => {
-      if (!playableUri) return;
-      const clamped = Math.max(0, Math.min(seconds, status.duration || seconds));
-      await player.seekTo(clamped);
+      if (!playableUri || !Number.isFinite(seconds)) return;
+      const maxDur = status.duration > 0 ? status.duration : seconds;
+      const clamped = Math.max(0, Math.min(seconds, maxDur));
+      setOptimisticTime(clamped);
+      setTimeout(() => setOptimisticTime(null), 700);
+      if (!status.isLoaded) {
+        pendingSeekSecRef.current = clamped;
+        return;
+      }
+      try {
+        await player.seekTo(clamped);
+      } catch {
+        pendingSeekSecRef.current = clamped;
+      }
       if (lesson) {
         savePosition(lesson.id, Math.floor(clamped)).catch(() => {});
       }
     },
-    [playableUri, status.duration, player, lesson, savePosition]
+    [playableUri, status.isLoaded, status.duration, player, lesson, savePosition]
   );
 
   const skipBy = useCallback(
@@ -157,7 +185,7 @@ export function useLessonPlayer(lesson: DerseLesson | null, onFinish?: () => voi
     isLoaded: status.isLoaded,
     isPlaying: status.playing,
     isBuffering: status.isBuffering || (wantsPlay && !status.isLoaded),
-    currentTime: status.currentTime || 0,
+    currentTime: optimisticTime !== null ? optimisticTime : status.currentTime || 0,
     duration: status.duration || lesson?.durationSec || 0,
     speed,
     sleepMinutes,
@@ -166,6 +194,6 @@ export function useLessonPlayer(lesson: DerseLesson | null, onFinish?: () => voi
     seekTo,
     skipBy,
     setPlaybackSpeed,
-    setSleepMinutes,
+    setSleepMinutes: updateSleepMinutes,
   };
 }

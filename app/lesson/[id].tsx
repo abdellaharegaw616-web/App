@@ -29,7 +29,7 @@ import { CARD_ELEVATION, FONT_FAMILY } from '@/src/theme/durusTheme';
 import { formatBytes, formatDuration } from '@/src/utils/catalogMerge';
 
 export default function LessonPlayerScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, autoplay } = useLocalSearchParams<{ id: string; autoplay?: string }>();
   const {
     catalog,
     userData,
@@ -80,9 +80,11 @@ export default function LessonPlayerScreen() {
   const imported = lesson ? userData.importedAudio[lesson.id] : undefined;
   const downloaded = lesson ? downloads[lesson.id] : undefined;
 
-  const [noteDraft, setNoteDraft] = useState(userState?.note ?? '');
+  const [noteDraft, setNoteDraft] = useState<string | null>(null);
+  const displayedNote = noteDraft ?? (userState?.note ?? '');
   const [noteSavedMsg, setNoteSavedMsg] = useState(false);
-  const [seekBarWidth, setSeekBarWidth] = useState(280);
+  const [scrubRatio, setScrubRatio] = useState<number | null>(null);
+  const [seekWidth, setSeekWidth] = useState(280);
   const [autoPlayNext, setAutoPlayNext] = useState(true);
 
   const {
@@ -99,15 +101,18 @@ export default function LessonPlayerScreen() {
     skipBy,
     setPlaybackSpeed,
     setSleepMinutes,
-  } = useLessonPlayer(lesson, () => {
-    if (autoPlayNext && nextLesson) {
-      router.replace({ pathname: '/lesson/[id]', params: { id: nextLesson.id } });
-    }
-  });
-
-  useEffect(() => {
-    setNoteDraft(userState?.note ?? '');
-  }, [userState?.note]);
+  } = useLessonPlayer(
+    lesson,
+    () => {
+      if (autoPlayNext && nextLesson) {
+        router.replace({
+          pathname: '/lesson/[id]',
+          params: { id: nextLesson.id, autoplay: '1' },
+        });
+      }
+    },
+    autoplay === '1'
+  );
 
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -155,7 +160,8 @@ export default function LessonPlayerScreen() {
   };
 
   const handleSaveNote = async () => {
-    await saveNote(lesson.id, noteDraft);
+    await saveNote(lesson.id, displayedNote);
+    setNoteDraft(null);
     setNoteSavedMsg(true);
     setTimeout(() => setNoteSavedMsg(false), 2000);
   };
@@ -187,9 +193,24 @@ export default function LessonPlayerScreen() {
     setSleepMinutes(next);
   };
 
-  const effectiveDuration = duration > 0 ? duration : lesson.durationSec ?? 0;
+  const isAmr = Boolean(lesson.audioUrl && /\.amr$/i.test(lesson.audioUrl));
+  const estimatedDuration =
+    lesson.sizeBytes && lesson.sizeBytes > 0
+      ? Math.round(lesson.sizeBytes / (isAmr ? 1600 : 8000))
+      : 0;
+  const knownDuration = duration > 0 ? duration : lesson.durationSec ?? 0;
+  const effectiveDuration = knownDuration > 0 ? knownDuration : estimatedDuration;
+  const isEstimatedDuration = knownDuration <= 0 && estimatedDuration > 0;
   const progressRatio =
     effectiveDuration > 0 ? Math.min(1, Math.max(0, currentTime / effectiveDuration)) : 0;
+  const displayedRatio = scrubRatio ?? progressRatio;
+  const displayedTime =
+    scrubRatio !== null && effectiveDuration > 0 ? scrubRatio * effectiveDuration : currentTime;
+
+  const computeRatioFromLocationX = (locationX: number) => {
+    if (seekWidth <= 0) return 0;
+    return Math.max(0, Math.min(1, locationX / seekWidth));
+  };
 
   const sizeLabel = lesson.sizeBytes ? formatBytes(lesson.sizeBytes) : '';
   const statusBadge = downloaded
@@ -216,7 +237,11 @@ export default function LessonPlayerScreen() {
       <Stack.Screen options={{ headerShown: false }} />
       <TopHeaderBar showBack />
 
-      <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+      <ScrollView
+        style={styles.container}
+        contentContainerStyle={styles.content}
+        scrollEnabled={scrubRatio === null}
+      >
         {/* Centered Artwork & Counter Pill */}
         <View style={styles.artworkWrap}>
           <View style={[styles.artworkFrame, CARD_ELEVATION]}>
@@ -323,28 +348,41 @@ export default function LessonPlayerScreen() {
         {/* Audio Player Controls */}
         {playableUri ? (
           <View style={styles.playerSection}>
-            {/* Interactive Seek Bar (Tap & Drag) */}
+            {/* Interactive Seek Bar (Tap & Smooth Drag) */}
             <View
+              pointerEvents="box-only"
               style={styles.seekTouchArea}
-              onLayout={(e) => setSeekBarWidth(Math.max(1, e.nativeEvent.layout.width))}
+              onLayout={(e) => setSeekWidth(Math.max(1, e.nativeEvent.layout.width))}
               onStartShouldSetResponder={() => true}
               onMoveShouldSetResponder={() => true}
+              onResponderTerminationRequest={() => false}
               onResponderGrant={(e) => {
-                if (effectiveDuration <= 0) return;
-                const ratio = Math.max(0, Math.min(1, e.nativeEvent.locationX / seekBarWidth));
-                seekTo(ratio * effectiveDuration);
+                const ratio = computeRatioFromLocationX(e.nativeEvent.locationX);
+                setScrubRatio(ratio);
               }}
               onResponderMove={(e) => {
-                if (effectiveDuration <= 0) return;
-                const ratio = Math.max(0, Math.min(1, e.nativeEvent.locationX / seekBarWidth));
-                seekTo(ratio * effectiveDuration);
+                const ratio = computeRatioFromLocationX(e.nativeEvent.locationX);
+                setScrubRatio(ratio);
+              }}
+              onResponderRelease={(e) => {
+                const ratio = computeRatioFromLocationX(e.nativeEvent.locationX);
+                setScrubRatio(null);
+                if (effectiveDuration > 0) {
+                  seekTo(ratio * effectiveDuration);
+                }
+              }}
+              onResponderTerminate={() => {
+                setScrubRatio(null);
               }}
             >
               <View style={[styles.seekTrack, { backgroundColor: palette.surfaceElevated }]}>
                 <View
                   style={[
                     styles.seekFill,
-                    { width: `${Math.round(progressRatio * 100)}%`, backgroundColor: palette.primary },
+                    {
+                      width: `${Math.round(displayedRatio * 100)}%`,
+                      backgroundColor: palette.primary,
+                    },
                   ]}
                 />
               </View>
@@ -352,17 +390,19 @@ export default function LessonPlayerScreen() {
                 pointerEvents="none"
                 style={[
                   styles.seekThumb,
-                  { left: `${Math.min(95, Math.max(0, Math.round(progressRatio * 100)))}%` },
+                  { left: `${Math.min(95, Math.max(0, Math.round(displayedRatio * 100)))}%` },
                 ]}
               />
             </View>
 
             <View style={styles.timeRow}>
               <Text style={[styles.timeText, { color: palette.textMuted }]}>
-                {formatDuration(currentTime)}
+                {formatDuration(displayedTime)}
               </Text>
               <Text style={[styles.timeText, { color: palette.textMuted }]}>
-                {effectiveDuration > 0 ? formatDuration(effectiveDuration) : '--:--'}
+                {effectiveDuration > 0
+                  ? `${isEstimatedDuration ? '~' : ''}${formatDuration(effectiveDuration)}`
+                  : '--:--'}
               </Text>
             </View>
 
@@ -383,7 +423,10 @@ export default function LessonPlayerScreen() {
                 disabled={!prevLesson}
                 onPress={() =>
                   prevLesson &&
-                  router.replace({ pathname: '/lesson/[id]', params: { id: prevLesson.id } })
+                  router.replace({
+                    pathname: '/lesson/[id]',
+                    params: { id: prevLesson.id, autoplay: isPlaying ? '1' : '0' },
+                  })
                 }
                 style={[styles.sideIconBtn, !prevLesson && { opacity: 0.3 }]}
               >
@@ -421,7 +464,10 @@ export default function LessonPlayerScreen() {
                 disabled={!nextLesson}
                 onPress={() =>
                   nextLesson &&
-                  router.replace({ pathname: '/lesson/[id]', params: { id: nextLesson.id } })
+                  router.replace({
+                    pathname: '/lesson/[id]',
+                    params: { id: nextLesson.id, autoplay: isPlaying ? '1' : '0' },
+                  })
                 }
                 style={[styles.sideIconBtn, !nextLesson && { opacity: 0.3 }]}
               >
@@ -603,7 +649,7 @@ export default function LessonPlayerScreen() {
         >
           <Text style={[styles.subLabel, { color: palette.text }]}>{t('notesTitle')}</Text>
           <TextInput
-            value={noteDraft}
+            value={displayedNote}
             onChangeText={setNoteDraft}
             placeholder={t('notesPlaceholder')}
             placeholderTextColor={palette.textMuted}

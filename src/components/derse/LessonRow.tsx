@@ -25,19 +25,48 @@ export const LessonRow = React.memo(function LessonRow({
   isDownloaded,
   downloadProgress,
   onPress,
+  onDownloadPress,
+  onPausePress,
+  onResumePress,
+  onDeleteDownloadPress,
 }: LessonRowProps) {
-  const { palette, userData, toggleFavorite, toggleCompleted } = useDerse();
+  const { palette, userData, lang } = useDerse();
   const state = userData.lessonStates[lesson.id];
   const isCompleted = Boolean(state?.completed);
-  const isFavorite = Boolean(state?.favorite);
+  const isPdf = lesson.mediaType === 'document';
   const lastPos = state?.lastPositionSec ?? 0;
   const progressRatio =
     lesson.durationSec && lesson.durationSec > 0
       ? Math.min(1, lastPos / lesson.durationSec)
       : 0;
 
-  const numLabel = String(index + 1).padStart(2, '0');
-  const durationText = lesson.durationSec ? formatDuration(lesson.durationSec) : '--:--';
+  const isNumericOnly = /^\d{1,4}$/.test(lesson.title.trim());
+  const displayNum = isNumericOnly ? parseInt(lesson.title.trim(), 10) : index + 1;
+  const displayTitle = isNumericOnly
+    ? lang === 'am'
+      ? `ድምፅ ${displayNum}`
+      : lang === 'ar'
+      ? `الدرس ${displayNum}`
+      : `Audio ${displayNum}`
+    : lesson.title;
+
+  const durationText =
+    lesson.durationSec && lesson.durationSec > 0 ? formatDuration(lesson.durationSec) : null;
+  const sizeText = lesson.sizeBytes ? formatBytes(lesson.sizeBytes) : null;
+  const isDownloading = downloadProgress?.status === 'downloading';
+  const isPaused = downloadProgress?.status === 'paused';
+
+  const handleRightPress = () => {
+    if (isDownloading) {
+      onPausePress?.();
+    } else if (isPaused) {
+      onResumePress?.();
+    } else if (isDownloaded) {
+      onDeleteDownloadPress?.();
+    } else {
+      onDownloadPress?.();
+    }
+  };
 
   return (
     <Pressable
@@ -45,52 +74,51 @@ export const LessonRow = React.memo(function LessonRow({
       style={({ pressed }) => [
         styles.row,
         {
-          backgroundColor: palette.surface,
-          borderColor: palette.border,
-          opacity: pressed ? 0.9 : 1,
+          borderBottomColor: palette.border,
+          opacity: pressed ? 0.75 : 1,
         },
       ]}
       accessibilityRole="button"
     >
-      {/* Square Number Badge */}
+      {/* Left Circular Play / PDF / Completed Icon */}
       <View
         style={[
-          styles.numBadge,
-          { backgroundColor: isCompleted ? palette.success : palette.primarySoft },
+          styles.playCircle,
+          {
+            backgroundColor: isCompleted ? palette.primary : palette.surfaceElevated,
+          },
         ]}
       >
-        {isCompleted ? (
-          <Ionicons name="checkmark" size={20} color="#FFFFFF" />
-        ) : (
-          <Text style={[styles.numText, { color: palette.primary }]}>{numLabel}</Text>
-        )}
+        <Ionicons
+          name={isCompleted ? 'checkmark' : isPdf ? 'document-text' : 'play'}
+          size={19}
+          color={isCompleted ? '#FFFFFF' : isPdf ? palette.accent : palette.text}
+        />
       </View>
 
-      {/* Title, Duration & Progress */}
+      {/* Title & Clean Single-Line Metadata */}
       <View style={styles.content}>
         <MixedText weight="bold" style={[styles.title, { color: palette.text }]} numberOfLines={2}>
-          {lesson.title}
+          {displayTitle}
         </MixedText>
 
         <View style={styles.metaRow}>
-          <View style={[styles.metaPill, { backgroundColor: palette.surfaceElevated }]}>
-            <Ionicons name="time-outline" size={12} color={palette.primary} />
-            <Text style={[styles.meta, { color: palette.textMuted }]}>{durationText}</Text>
-          </View>
-          {lesson.sizeBytes ? (
-            <View style={[styles.metaPill, { backgroundColor: palette.surfaceElevated }]}>
-              <Ionicons name="disc-outline" size={12} color={palette.primary} />
-              <Text style={[styles.meta, { color: palette.textMuted }]}>
-                {formatBytes(lesson.sizeBytes)}
-              </Text>
-            </View>
+          <Ionicons
+            name={isPdf ? 'document-outline' : 'headset-outline'}
+            size={13}
+            color={palette.textMuted}
+          />
+          {sizeText ? (
+            <Text style={[styles.meta, { color: palette.textMuted }]}>{sizeText}</Text>
           ) : null}
-          {isDownloaded ? (
-            <Ionicons name="cloud-done" size={14} color={palette.primary} />
+          {durationText ? (
+            <Text style={[styles.meta, { color: palette.textMuted }]}>
+              {sizeText ? `• ${durationText}` : durationText}
+            </Text>
           ) : null}
-          {downloadProgress?.status === 'downloading' ? (
+          {isDownloading && downloadProgress ? (
             <Text style={[styles.meta, { color: palette.primary }]}>
-              {Math.round(downloadProgress.progress * 100)}%
+              • {Math.round(downloadProgress.progress * 100)}%
             </Text>
           ) : null}
         </View>
@@ -107,42 +135,27 @@ export const LessonRow = React.memo(function LessonRow({
         ) : null}
       </View>
 
-      {/* Star, Check, Play Trio */}
-      <View style={styles.actions}>
-        <Pressable
-          onPress={() => toggleFavorite(lesson.id)}
-          hitSlop={8}
-          style={styles.iconBtn}
-          accessibilityRole="button"
-        >
-          <Ionicons
-            name={isFavorite ? 'star' : 'star-outline'}
-            size={20}
-            color={isFavorite ? palette.accent : palette.textMuted}
-          />
-        </Pressable>
-
-        <Pressable
-          onPress={() => toggleCompleted(lesson.id)}
-          hitSlop={8}
-          style={styles.iconBtn}
-          accessibilityRole="button"
-        >
-          <Ionicons
-            name={isCompleted ? 'checkmark-circle' : 'checkmark-circle-outline'}
-            size={20}
-            color={isCompleted ? palette.success : palette.textMuted}
-          />
-        </Pressable>
-
-        <Pressable
-          onPress={onPress}
-          style={[styles.playCircle, { backgroundColor: palette.primarySoft }]}
-          accessibilityRole="button"
-        >
-          <Ionicons name="play" size={16} color={palette.primary} />
-        </Pressable>
-      </View>
+      {/* Right Download / Offline Icon */}
+      <Pressable
+        onPress={handleRightPress}
+        hitSlop={10}
+        style={styles.downloadBtn}
+        accessibilityRole="button"
+      >
+        <Ionicons
+          name={
+            isDownloading
+              ? 'pause-circle-outline'
+              : isPaused
+              ? 'play-circle-outline'
+              : isDownloaded
+              ? 'checkmark-circle'
+              : 'download-outline'
+          }
+          size={22}
+          color={isDownloaded ? palette.primary : palette.textMuted}
+        />
+      </Pressable>
     </Pressable>
   );
 });
@@ -151,22 +164,17 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 12,
-    borderRadius: 16,
-    borderWidth: 1,
-    marginBottom: 10,
-    gap: 12,
+    paddingVertical: 13,
+    paddingHorizontal: 6,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    gap: 14,
   },
-  numBadge: {
+  playCircle: {
     width: 44,
     height: 44,
-    borderRadius: 12,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  numText: {
-    fontFamily: FONT_FAMILY.bold,
-    fontSize: 15,
   },
   content: {
     flex: 1,
@@ -179,43 +187,24 @@ const styles = StyleSheet.create({
   metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: 6,
-  },
-  metaPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 10,
+    gap: 5,
   },
   meta: {
-    fontFamily: FONT_FAMILY.regular,
+    fontFamily: FONT_FAMILY.medium,
     fontSize: 12,
   },
   progressTrack: {
-    height: 4,
+    height: 3,
     borderRadius: 2,
     overflow: 'hidden',
-    marginTop: 2,
+    marginTop: 4,
   },
   progressFill: {
     height: '100%',
-    borderRadius: 2,
   },
-  actions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  iconBtn: {
-    padding: 4,
-  },
-  playCircle: {
+  downloadBtn: {
     width: 36,
     height: 36,
-    borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
   },

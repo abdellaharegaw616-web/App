@@ -4,7 +4,6 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   BackHandler,
   FlatList,
-  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -23,21 +22,6 @@ import { sortLessons } from '@/src/utils/catalogMerge';
 
 type SeriesFilter = 'all' | 'uncompleted' | 'completed' | 'favorites';
 
-const SERIES_HADITHS = [
-  {
-    arabic: '«طَلَبُ الْعِلْمِ فَرِيضَةٌ عَلَى كُلِّ مُسْلِمٍ»',
-    am: '«ዕውቀትን መፈለግ በእያንዳንዱ ሙስሊም ላይ ግዴታ ነው።»',
-    en: 'Seeking knowledge is an obligation upon every Muslim.',
-    ar: '«طلب العلم فريضة على كل مسلم»',
-  },
-  {
-    arabic: '«مَنْ يُرِدِ اللَّهُ بِهِ خَيْرًا يُفَقِّهْهُ فِي الدِّينِ»',
-    am: '«አላህ መልካም የፈለገለትን ሰው በዲን ላይ ግንዛቤ ይሰጠዋል።»',
-    en: 'Whomever Allah wills good for, He grants him understanding of the religion.',
-    ar: '«من يرد الله به خيراً يفقهه في الدين»',
-  },
-];
-
 export default function SeriesDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { catalog, userData, isLoading, lang, palette, t } = useDerse();
@@ -54,7 +38,6 @@ export default function SeriesDetailScreen() {
   const [ascending, setAscending] = useState(true);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<SeriesFilter>('all');
-  const [hadithIdx, setHadithIdx] = useState(0);
 
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -114,12 +97,6 @@ export default function SeriesDetailScreen() {
   ).length;
   const progressPct = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
 
-  const totalDurationSec = series.lessons.reduce((sum, l) => sum + (l.durationSec ?? 0), 0);
-  const totalHours = Math.floor(totalDurationSec / 3600);
-  const totalMins = Math.floor((totalDurationSec % 3600) / 60);
-  const totalSizeBytes = series.lessons.reduce((sum, l) => sum + (l.sizeBytes ?? 0), 0);
-  const totalMb = Math.round(totalSizeBytes / (1024 * 1024));
-
   const pdfLesson = series.lessons.find((l) => l.mediaType === 'document');
   const firstLesson =
     series.lessons.find((l) => l.mediaType !== 'document') ?? series.lessons[0];
@@ -139,101 +116,17 @@ export default function SeriesDetailScreen() {
     }
   };
 
-  const currentHadith = SERIES_HADITHS[hadithIdx % SERIES_HADITHS.length];
-
   const renderHeader = () => (
     <View style={styles.headerWrap}>
-      {/* Back Link Row (Sheikh Latamo style) */}
-      <Pressable onPress={() => router.back()} style={styles.backLinkRow}>
-        <Ionicons name="arrow-back" size={18} color={palette.primary} />
-        <Text style={[styles.backLinkText, { color: palette.primary }]}>
-          {isAm ? 'ተከታታይ ትምህርቶች' : isAr ? 'الدروس المتسلسلة' : 'Series Lessons'}
-        </Text>
-      </Pressable>
+      {/* Clean Minimal Top Row (IlmFelagi style) */}
+      <View style={styles.topActionRow}>
+        <Pressable
+          onPress={() => router.back()}
+          style={[styles.circleNavBtn, { backgroundColor: palette.surface, borderColor: palette.border }]}
+        >
+          <Ionicons name="arrow-back" size={20} color={palette.text} />
+        </Pressable>
 
-      {/* Clean Centered Kitab Hero Card (Sheikh Latamo style) */}
-      <View
-        style={[
-          styles.heroCard,
-          CARD_ELEVATION,
-          { backgroundColor: palette.surface, borderColor: palette.border },
-        ]}
-      >
-        <Image
-          source={require('../../assets/images/sheikh-logo.jpg')}
-          style={styles.bookCover}
-          resizeMode="cover"
-        />
-
-        <MixedText weight="bold" style={[styles.heroTitle, { color: palette.text }]}>
-          {series.title}
-        </MixedText>
-
-        <Text style={[styles.sheikhArabic, { color: palette.primary }]}>
-          فضيلة الشيخ أبي ذر بن حسن الولوي حفظه الله
-        </Text>
-
-        <Text style={[styles.heroSubText, { color: palette.textMuted }]}>
-          {isAm
-            ? `በሸይኽ አቡ ዘር ሐሰን አል-ኮምቦልቻ የተሰጠ ተከታታይ ደርስ። አጠቃላይ ${audioCount} ክፍሎች${pdfCount > 0 ? ` እና ${pdfCount} PDF` : ''}።`
-            : isAr
-            ? `دروس متسلسلة للشيخ أبي ذر بن حسن الولوي حفظه الله • ${audioCount} درساً`
-            : `Series by ${t('sheikhName')} • ${audioCount} ${t('lessonsCount')}${pdfCount > 0 ? ` • ${pdfCount} PDF` : ''}`}
-        </Text>
-
-        <View style={[styles.countPill, { backgroundColor: palette.surfaceElevated }]}>
-          <Text style={[styles.countPillText, { color: palette.textMuted }]}>
-            {completedCount} / {totalCount} {t('lessonsCount')}
-          </Text>
-        </View>
-
-        <View style={[styles.progressTrack, { backgroundColor: palette.surfaceElevated }]}>
-          <View
-            style={[
-              styles.progressFill,
-              { width: `${progressPct}%`, backgroundColor: palette.primary },
-            ]}
-          />
-        </View>
-
-        {/* Primary Action Buttons */}
-        <View style={styles.heroButtons}>
-          {audioCount > 0 ? (
-            <Pressable
-              onPress={() => downloadSeries(series.id, series.lessons)}
-              style={[styles.downloadAllBtn, { backgroundColor: palette.primary }]}
-            >
-              <Ionicons name="cloud-download-outline" size={18} color="#FFFFFF" />
-              <Text style={styles.heroBtnText}>
-                {isAm ? 'ሁሉንም አውርድ' : isAr ? 'تحميل الكل' : t('downloadSeries')}
-              </Text>
-            </Pressable>
-          ) : firstLesson ? (
-            <Pressable
-              onPress={() =>
-                router.push({ pathname: '/lesson/[id]', params: { id: firstLesson.id } })
-              }
-              style={[styles.downloadAllBtn, { backgroundColor: palette.primary }]}
-            >
-              <Ionicons name="play-circle" size={18} color="#FFFFFF" />
-              <Text style={styles.heroBtnText}>{t('startLessonOne')}</Text>
-            </Pressable>
-          ) : null}
-
-          <Pressable onPress={handleOpenPdf} style={styles.openPdfBtn}>
-            <Ionicons name="document-text-outline" size={17} color="#FFFFFF" />
-            <Text style={styles.heroBtnText}>
-              {isAm ? 'ኪታብ (PDF)' : isAr ? 'الكتاب (PDF)' : t('openKitab')}
-            </Text>
-          </Pressable>
-        </View>
-      </View>
-
-      {/* Section Title + Sort Pill (Sheikh Latamo style) */}
-      <View style={styles.sectionHeaderRow}>
-        <Text style={[styles.sectionHeaderTitle, { color: palette.text }]}>
-          {t('lessonsCount')} ({sortedLessons.length})
-        </Text>
         <Pressable
           onPress={() => setAscending((prev) => !prev)}
           style={[
@@ -260,6 +153,99 @@ export default function SeriesDetailScreen() {
               : `${totalCount} → 1`}
           </Text>
         </Pressable>
+      </View>
+
+      {/* Clean Left-Aligned Kitab Summary (IlmFelagi style) */}
+      <View style={styles.heroClean}>
+        <MixedText weight="bold" style={[styles.heroTitle, { color: palette.text }]}>
+          {series.title}
+        </MixedText>
+
+        <View style={styles.metaIconRow}>
+          <Ionicons name="person-outline" size={15} color={palette.textMuted} />
+          <Text style={[styles.sheikhLine, { color: palette.textMuted }]} numberOfLines={1}>
+            {t('sheikhName')}
+          </Text>
+        </View>
+
+        <View style={styles.pillsRow}>
+          {series.category ? (
+            <View style={[styles.metaChip, { backgroundColor: palette.surfaceElevated }]}>
+              <Ionicons name="layers-outline" size={13} color={palette.primary} />
+              <Text style={[styles.metaChipText, { color: palette.text }]}>{series.category}</Text>
+            </View>
+          ) : null}
+
+          <View style={[styles.metaChip, { backgroundColor: palette.surfaceElevated }]}>
+            <Ionicons name="headset-outline" size={13} color={palette.primary} />
+            <Text style={[styles.metaChipText, { color: palette.text }]}>
+              {audioCount} {t('lessonsCount')}
+            </Text>
+          </View>
+
+          {completedCount > 0 ? (
+            <View style={[styles.metaChip, { backgroundColor: palette.primarySoft }]}>
+              <Ionicons name="checkmark-circle-outline" size={13} color={palette.primary} />
+              <Text style={[styles.metaChipText, { color: palette.primary }]}>
+                {completedCount}/{totalCount} ({progressPct}%)
+              </Text>
+            </View>
+          ) : null}
+        </View>
+
+        {/* Full-Width Stacked Action Buttons */}
+        <View style={styles.stackedBtns}>
+          {audioCount > 0 ? (
+            <Pressable
+              onPress={() => downloadSeries(series.id, series.lessons)}
+              style={[styles.primaryFullBtn, { backgroundColor: palette.primary }]}
+            >
+              <Ionicons name="download-outline" size={18} color="#FFFFFF" />
+              <Text style={styles.primaryFullBtnText}>
+                {isAm ? 'ሁሉንም አውርድ' : isAr ? 'تحميل الكل' : t('downloadSeries')}
+              </Text>
+            </Pressable>
+          ) : firstLesson ? (
+            <Pressable
+              onPress={() =>
+                router.push({ pathname: '/lesson/[id]', params: { id: firstLesson.id } })
+              }
+              style={[styles.primaryFullBtn, { backgroundColor: palette.primary }]}
+            >
+              <Ionicons name="play-circle-outline" size={18} color="#FFFFFF" />
+              <Text style={styles.primaryFullBtnText}>{t('startLessonOne')}</Text>
+            </Pressable>
+          ) : null}
+
+          <Pressable
+            onPress={handleOpenPdf}
+            style={[
+              styles.outlineFullBtn,
+              { backgroundColor: palette.surface, borderColor: palette.border },
+            ]}
+          >
+            <Ionicons name="document-text-outline" size={17} color={palette.primary} />
+            <Text style={[styles.outlineFullBtnText, { color: palette.text }]}>
+              {isAm ? 'ኪታቡን ክፈት' : isAr ? 'افتح الكتاب' : t('openKitab')}
+            </Text>
+            <View style={[styles.volBadge, { borderColor: palette.primary }]}>
+              <Text style={[styles.volBadgeText, { color: palette.primary }]}>
+                {pdfCount > 0 ? `${pdfCount} PDF` : 'Library'}
+              </Text>
+            </View>
+          </Pressable>
+        </View>
+      </View>
+
+      {/* Section Title */}
+      <View style={styles.sectionHeaderCol}>
+        <Text style={[styles.sectionHeaderTitle, { color: palette.text }]}>
+          {t('lessonsCount')}
+        </Text>
+        <Text style={[styles.sectionHeaderSub, { color: palette.textMuted }]}>
+          {sortedLessons.length}{' '}
+          {isAm ? 'የድምፅ ትምህርቶች' : isAr ? 'دروس صوتية' : t('lessonsCount')}
+        </Text>
       </View>
 
       {/* Search Bar */}
@@ -372,79 +358,67 @@ export default function SeriesDetailScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  listContent: { padding: 14, flexGrow: 1, paddingBottom: 32 },
-  headerWrap: { gap: 12, marginBottom: 12 },
-  backLinkRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingVertical: 2,
-  },
-  backLinkText: { fontFamily: FONT_FAMILY.bold, fontSize: 15 },
-  heroCard: {
-    borderRadius: 22,
-    borderWidth: 1,
-    padding: 18,
-    alignItems: 'center',
-    gap: 10,
-  },
-  bookCover: {
-    width: 132,
-    height: 132,
-    borderRadius: 18,
-    borderWidth: 2,
-    borderColor: '#D4AF37',
-    backgroundColor: '#FFFFFF',
-  },
-  heroTitle: { fontSize: 18, lineHeight: 26, textAlign: 'center', marginTop: 4 },
-  sheikhArabic: { fontFamily: FONT_FAMILY.bold, fontSize: 14, textAlign: 'center' },
-  heroSubText: {
-    fontFamily: FONT_FAMILY.regular,
-    fontSize: 12,
-    lineHeight: 19,
-    textAlign: 'center',
-  },
-  countPill: {
-    paddingHorizontal: 14,
-    paddingVertical: 5,
-    borderRadius: 14,
-  },
-  countPillText: { fontFamily: FONT_FAMILY.bold, fontSize: 12 },
-  progressTrack: {
-    width: '100%',
-    height: 6,
-    borderRadius: 3,
-    overflow: 'hidden',
-  },
-  progressFill: { height: '100%', borderRadius: 3 },
-  heroButtons: { flexDirection: 'row', gap: 10, width: '100%', marginTop: 4 },
-  downloadAllBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 12,
-    borderRadius: 14,
-  },
-  openPdfBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    backgroundColor: '#F59E0B',
-    paddingVertical: 12,
-    borderRadius: 14,
-  },
-  heroBtnText: { color: '#FFFFFF', fontFamily: FONT_FAMILY.bold, fontSize: 13 },
-  sectionHeaderRow: {
+  listContent: { padding: 16, flexGrow: 1, paddingBottom: 32 },
+  headerWrap: { gap: 14, marginBottom: 12 },
+  topActionRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: 4,
   },
-  sectionHeaderTitle: { fontFamily: FONT_FAMILY.bold, fontSize: 16 },
+  circleNavBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  heroClean: {
+    gap: 10,
+  },
+  heroTitle: { fontSize: 22, lineHeight: 30 },
+  metaIconRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  sheikhLine: { fontFamily: FONT_FAMILY.medium, fontSize: 13, flex: 1 },
+  pillsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 2 },
+  metaChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+    borderRadius: 16,
+  },
+  metaChipText: { fontFamily: FONT_FAMILY.bold, fontSize: 12 },
+  stackedBtns: { gap: 10, marginTop: 6 },
+  primaryFullBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 14,
+    borderRadius: 28,
+  },
+  primaryFullBtnText: { color: '#FFFFFF', fontFamily: FONT_FAMILY.bold, fontSize: 15 },
+  outlineFullBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 13,
+    borderRadius: 28,
+    borderWidth: 1,
+  },
+  outlineFullBtnText: { fontFamily: FONT_FAMILY.bold, fontSize: 14 },
+  volBadge: {
+    borderWidth: 1,
+    paddingHorizontal: 9,
+    paddingVertical: 2,
+    borderRadius: 10,
+  },
+  volBadgeText: { fontFamily: FONT_FAMILY.bold, fontSize: 11 },
+  sectionHeaderCol: { marginTop: 6, gap: 2 },
+  sectionHeaderTitle: { fontFamily: FONT_FAMILY.bold, fontSize: 18 },
+  sectionHeaderSub: { fontFamily: FONT_FAMILY.regular, fontSize: 12 },
   searchBox: {
     flexDirection: 'row',
     alignItems: 'center',

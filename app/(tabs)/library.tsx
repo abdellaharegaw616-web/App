@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   FlatList,
   Pressable,
@@ -111,15 +111,11 @@ export default function LibraryScreen() {
   const { catalog, userData, lang, palette, t } = useDerse();
   const { downloads, downloadLesson } = useDownloads();
 
-  const [segment, setSegment] = useState<LibrarySegment>(
-    initialSegment === 'pdf' || initialSegment === 'series' ? initialSegment : 'categories'
-  );
-
-  useEffect(() => {
-    if (initialSegment === 'pdf' || initialSegment === 'series' || initialSegment === 'categories') {
-      setSegment(initialSegment);
-    }
-  }, [initialSegment]);
+  const [selectedSegment, setSelectedSegment] = useState<LibrarySegment | null>(null);
+  const segment: LibrarySegment =
+    selectedSegment ??
+    (initialSegment === 'pdf' || initialSegment === 'series' ? initialSegment : 'categories');
+  const setSegment = (next: LibrarySegment) => setSelectedSegment(next);
   const [query, setQuery] = useState('');
   const [selectedCategoryKey, setSelectedCategoryKey] = useState<string | null>(null);
 
