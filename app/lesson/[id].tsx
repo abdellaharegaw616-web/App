@@ -27,6 +27,7 @@ import {
 } from '@/src/context/AudioPlayerContext';
 import { CARD_ELEVATION, FONT_FAMILY, getCategoryAccent } from '@/src/theme/durusTheme';
 import { formatBytes, formatDuration } from '@/src/utils/catalogMerge';
+import { isRemoteHttpUrl, showDownloadFirstAlert } from '@/src/utils/offlineGuard';
 
 export default function LessonPlayerScreen() {
   const { id, autoplay } = useLocalSearchParams<{ id: string; autoplay?: string }>();
@@ -44,6 +45,7 @@ export default function LessonPlayerScreen() {
     toggleCompleted,
     saveNote,
     attachImportedAudio,
+    updateSettings,
   } = useDerse();
 
   const found = useMemo(() => (id ? findLesson(id) : null), [findLesson, id]);
@@ -99,6 +101,7 @@ export default function LessonPlayerScreen() {
     isPreparing: globalIsPreparing,
     cacheProgress: globalCacheProgress,
     playbackError: globalPlaybackError,
+    offlineBlocked: globalOfflineBlocked,
     isExactDuration: globalIsExactDuration,
     currentTime: globalCurrentTime,
     duration: globalDuration,
@@ -130,6 +133,7 @@ export default function LessonPlayerScreen() {
   const isPreparing = isCurrentActive ? globalIsPreparing : false;
   const cacheProgress = isCurrentActive ? globalCacheProgress : 0;
   const playbackError = isCurrentActive ? globalPlaybackError : null;
+  const offlineBlocked = isCurrentActive ? globalOfflineBlocked : false;
   const isExactDuration = isCurrentActive ? globalIsExactDuration : false;
   const currentTime = isCurrentActive ? globalCurrentTime : userState?.lastPositionSec ?? 0;
   const duration = isCurrentActive ? globalDuration : lesson?.durationSec ?? 0;
@@ -189,10 +193,34 @@ export default function LessonPlayerScreen() {
   const handleReadKitab = () => {
     if (pdfLesson) {
       const localUri = downloads[pdfLesson.id]?.localUri;
+      const targetUrl = localUri || pdfLesson.audioUrl || '';
+      if (userData.offlineMode && !localUri && isRemoteHttpUrl(targetUrl)) {
+        showDownloadFirstAlert({
+          kind: 'pdf',
+          title: t('offlineDownloadTitle'),
+          body: t('offlineDownloadPdfBody'),
+          okLabel: t('ok'),
+          switchOnlineLabel: t('switchOnline'),
+          downloadsLabel: t('goToDownloads'),
+          offlineModeActive: true,
+          onSwitchOnline: () => {
+            updateSettings({ offlineMode: false })
+              .then(() => {
+                router.push({
+                  pathname: '/pdf-viewer',
+                  params: { url: targetUrl, title: pdfLesson.title },
+                });
+              })
+              .catch(() => {});
+          },
+          onOpenDownloads: () => router.push('/(tabs)/downloads'),
+        });
+        return;
+      }
       router.push({
         pathname: '/pdf-viewer',
         params: {
-          url: localUri || pdfLesson.audioUrl || '',
+          url: targetUrl,
           title: pdfLesson.title,
         },
       });
@@ -367,23 +395,49 @@ export default function LessonPlayerScreen() {
           </View>
         ) : null}
 
-        {/* Playback Error Banner with Retry */}
+        {/* Offline Download-First or Playback Error Banner */}
         {playbackError ? (
           <View
             style={[
               styles.errorBanner,
-              { backgroundColor: palette.roseSoft, borderColor: palette.rose },
+              {
+                backgroundColor: offlineBlocked ? palette.goldSoft : palette.roseSoft,
+                borderColor: offlineBlocked ? palette.gold : palette.rose,
+              },
             ]}
           >
-            <Ionicons name="alert-circle" size={18} color={palette.rose} />
-            <Text style={[styles.errorBannerText, { color: palette.rose }]} numberOfLines={2}>
+            <Ionicons
+              name={offlineBlocked ? 'cloud-offline-outline' : 'alert-circle'}
+              size={20}
+              color={offlineBlocked ? palette.gold : palette.rose}
+            />
+            <Text
+              style={[
+                styles.errorBannerText,
+                { color: offlineBlocked ? palette.text : palette.rose },
+              ]}
+              numberOfLines={3}
+            >
               {playbackError}
             </Text>
             <Pressable
-              onPress={retryLoad}
-              style={[styles.retryBtn, { backgroundColor: palette.rose }]}
+              onPress={() => {
+                if (offlineBlocked && userData.offlineMode) {
+                  updateSettings({ offlineMode: false })
+                    .then(() => retryLoad())
+                    .catch(() => {});
+                } else {
+                  retryLoad();
+                }
+              }}
+              style={[
+                styles.retryBtn,
+                { backgroundColor: offlineBlocked ? palette.gold : palette.rose },
+              ]}
             >
-              <Text style={styles.retryBtnText}>{isAm ? 'ድገም' : isAr ? 'إعادة' : 'Retry'}</Text>
+              <Text style={styles.retryBtnText}>
+                {offlineBlocked && userData.offlineMode ? t('switchOnline') : t('retry')}
+              </Text>
             </Pressable>
           </View>
         ) : null}

@@ -7,6 +7,7 @@ import { useDerse } from '@/src/context/DerseContext';
 import { useDownloads } from '@/src/hooks/useDownloads';
 import { FONT_FAMILY } from '@/src/theme/durusTheme';
 import { formatBytes } from '@/src/utils/catalogMerge';
+import { isRemoteHttpUrl } from '@/src/utils/offlineGuard';
 
 export default function DownloadsScreen() {
   const { userData, setWifiOnly, palette, t, findLesson } = useDerse();
@@ -226,9 +227,19 @@ export default function DownloadsScreen() {
               >
                 <Pressable
                   style={styles.dlMain}
-                  onPress={() =>
-                    router.push({ pathname: '/lesson/[id]', params: { id: dl.lessonId } })
-                  }
+                  onPress={() => {
+                    if (info?.lesson.mediaType === 'document') {
+                      router.push({
+                        pathname: '/pdf-viewer',
+                        params: {
+                          url: dl.localUri || info.lesson.audioUrl || '',
+                          title: info.lesson.title,
+                        },
+                      });
+                    } else if (!isRemoteHttpUrl(dl.localUri)) {
+                      router.push({ pathname: '/lesson/[id]', params: { id: dl.lessonId } });
+                    }
+                  }}
                 >
                   <Text style={[styles.dlTitle, { color: palette.text }]} numberOfLines={1}>
                     {info?.lesson.title ?? dl.lessonId}

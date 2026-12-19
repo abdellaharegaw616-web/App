@@ -23,13 +23,14 @@ import { PLAYBACK_SPEEDS, useGlobalAudioPlayer } from '@/src/context/AudioPlayer
 import { CARD_ELEVATION, FONT_FAMILY, getCategoryAccent } from '@/src/theme/durusTheme';
 import { DerseLesson } from '@/src/types/derse';
 import { formatDuration, sortLessons } from '@/src/utils/catalogMerge';
+import { isRemoteHttpUrl, showDownloadFirstAlert } from '@/src/utils/offlineGuard';
 
 type SeriesFilter = 'all' | 'uncompleted' | 'completed' | 'favorites';
 
 export default function SeriesDetailScreen() {
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { catalog, userData, isLoading, lang, palette, t } = useDerse();
+  const { catalog, userData, isLoading, lang, palette, t, updateSettings } = useDerse();
   const {
     downloads,
     progressMap,
@@ -156,10 +157,34 @@ export default function SeriesDetailScreen() {
   const handleOpenPdf = () => {
     if (pdfLesson) {
       const localUri = downloads[pdfLesson.id]?.localUri;
+      const targetUrl = localUri || pdfLesson.audioUrl || '';
+      if (userData.offlineMode && !localUri && isRemoteHttpUrl(targetUrl)) {
+        showDownloadFirstAlert({
+          kind: 'pdf',
+          title: t('offlineDownloadTitle'),
+          body: t('offlineDownloadPdfBody'),
+          okLabel: t('ok'),
+          switchOnlineLabel: t('switchOnline'),
+          downloadsLabel: t('goToDownloads'),
+          offlineModeActive: true,
+          onSwitchOnline: () => {
+            updateSettings({ offlineMode: false })
+              .then(() => {
+                router.push({
+                  pathname: '/pdf-viewer',
+                  params: { url: targetUrl, title: pdfLesson.title },
+                });
+              })
+              .catch(() => {});
+          },
+          onOpenDownloads: () => router.push('/(tabs)/downloads'),
+        });
+        return;
+      }
       router.push({
         pathname: '/pdf-viewer',
         params: {
-          url: localUri || pdfLesson.audioUrl || '',
+          url: targetUrl,
           title: pdfLesson.title,
         },
       });

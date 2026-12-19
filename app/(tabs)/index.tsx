@@ -17,6 +17,7 @@ import { TopHeaderBar } from '@/src/components/derse/TopHeaderBar';
 import { useDerse } from '@/src/context/DerseContext';
 import { CARD_ELEVATION, FONT_FAMILY } from '@/src/theme/durusTheme';
 import { searchAndSortSeries } from '@/src/utils/catalogMerge';
+import { isRemoteHttpUrl, showDownloadFirstAlert } from '@/src/utils/offlineGuard';
 
 const DAILY_HADITHS = [
   {
@@ -51,6 +52,7 @@ export default function HomeScreen() {
     palette,
     t,
     refreshCatalog,
+    updateSettings,
   } = useDerse();
 
   const isAm = lang === 'am';
@@ -273,9 +275,36 @@ export default function HomeScreen() {
         {/* Continue Listening Card */}
         {resumeLesson ? (
           <Pressable
-            onPress={() =>
-              router.push({ pathname: '/lesson/[id]', params: { id: resumeLesson.lesson.id } })
-            }
+            onPress={() => {
+              const dl = userData.downloads[resumeLesson.lesson.id];
+              const imp = userData.importedAudio[resumeLesson.lesson.id];
+              if (
+                userData.offlineMode &&
+                !dl &&
+                !imp &&
+                isRemoteHttpUrl(resumeLesson.lesson.audioUrl)
+              ) {
+                showDownloadFirstAlert({
+                  kind: 'audio',
+                  title: t('offlineDownloadTitle'),
+                  body: t('offlineDownloadAudioBody'),
+                  okLabel: t('ok'),
+                  switchOnlineLabel: t('switchOnline'),
+                  downloadsLabel: t('goToDownloads'),
+                  offlineModeActive: true,
+                  onSwitchOnline: () => {
+                    updateSettings({ offlineMode: false })
+                      .then(() => {
+                        router.push({ pathname: '/lesson/[id]', params: { id: resumeLesson.lesson.id } });
+                      })
+                      .catch(() => {});
+                  },
+                  onOpenDownloads: () => router.push('/(tabs)/downloads'),
+                });
+                return;
+              }
+              router.push({ pathname: '/lesson/[id]', params: { id: resumeLesson.lesson.id } });
+            }}
             style={[
               styles.resumeCard,
               CARD_ELEVATION,

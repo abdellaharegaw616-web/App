@@ -8,6 +8,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import { router } from 'expo-router';
 import {
   buildAmrIndex,
   cleanupSliceFile,
@@ -17,6 +18,11 @@ import {
 } from '../services/amrSeekService';
 import { DerseLesson } from '../types/derse';
 import type { AmrIndex } from '../utils/amrParser';
+import {
+  isNetworkError,
+  isRemoteHttpUrl,
+  showDownloadFirstAlert,
+} from '../utils/offlineGuard';
 import { useDerse } from './DerseContext';
 
 export const PLAYBACK_SPEEDS = [0.75, 1, 1.25, 1.5, 2] as const;
@@ -33,6 +39,7 @@ interface AudioPlayerContextValue {
   isSeeking: boolean;
   cacheProgress: number;
   playbackError: string | null;
+  offlineBlocked: boolean;
   isExactDuration: boolean;
   currentTime: number;
   duration: number;
@@ -55,7 +62,7 @@ interface AudioPlayerContextValue {
 const AudioPlayerContext = createContext<AudioPlayerContextValue | null>(null);
 
 export function AudioPlayerProvider({ children }: { children: React.ReactNode }) {
-  const { catalog, userData, savePosition, toggleCompleted } = useDerse();
+  const { catalog, userData, savePosition, toggleCompleted, updateSettings, t } = useDerse();
 
   const [activeLesson, setActiveLesson] = useState<DerseLesson | null>(null);
   const [activeSeriesId, setActiveSeriesId] = useState<string | null>(null);
@@ -68,6 +75,7 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
   const [isPreparing, setIsPreparing] = useState<boolean>(false);
   const [isSeeking, setIsSeeking] = useState<boolean>(false);
   const [playbackError, setPlaybackError] = useState<string | null>(null);
+  const [offlineBlocked, setOfflineBlocked] = useState<boolean>(false);
   const [sourceReady, setSourceReady] = useState<boolean>(false);
   const [isAmrTrack, setIsAmrTrack] = useState<boolean>(false);
   const [exactDurationSec, setExactDurationSec] = useState<number>(0);
@@ -101,6 +109,9 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
   const replaceLockUntilRef = useRef<number>(0);
   const lastSavedSecRef = useRef<number>(-1);
   const finishedLessonIdRef = useRef<string | null>(null);
+  const startLoadingLessonRef = useRef<
+    ((lesson: DerseLesson, seriesId: string, autoPlay: boolean, forceReload?: boolean) => Promise<void>) | null
+  >(null);
 
   useEffect(() => {
     catalogRef.current = catalog;
@@ -241,6 +252,7 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
       setSeekBaseSec(0);
       setOptimisticTime(null);
       setPlaybackError(null);
+      setOfflineBlocked(false);
       setIsSeeking(false);
       setCacheProgress(0);
       setWantsPlay(autoPlay);
@@ -248,6 +260,34 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
       const uri = resolvePlayableUri(lesson);
       if (!uri) {
         setIsPreparing(false);
+        return;
+      }
+
+      if (userDataRef.current.offlineMode && isRemoteHttpUrl(uri)) {
+        setIsPreparing(false);
+        setWantsPlay(false);
+        pendingPlayAfterReplaceRef.current = false;
+        setOfflineBlocked(true);
+        setPlaybackError(t('offlineDownloadAudioBody'));
+        if (autoPlay) {
+          showDownloadFirstAlert({
+            kind: 'audio',
+            title: t('offlineDownloadTitle'),
+            body: t('offlineDownloadAudioBody'),
+            okLabel: t('ok'),
+            switchOnlineLabel: t('switchOnline'),
+            downloadsLabel: t('goToDownloads'),
+            offlineModeActive: true,
+            onSwitchOnline: () => {
+              updateSettings({ offlineMode: false })
+                .then(() => {
+                  startLoadingLessonRef.current?.(lesson, seriesId, true, true).catch(() => {});
+                })
+                .catch(() => {});
+            },
+            onOpenDownloads: () => router.push('/(tabs)/downloads'),
+          });
+        }
         return;
       }
 
@@ -332,15 +372,42 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
         }
       } catch (err) {
         if (myOp !== opIdRef.current) return;
-        const msg = err instanceof Error ? err.message : 'Unable to load audio';
-        setPlaybackError(msg);
+        const offlineFail = userDataRef.current.offlineMode || isNetworkError(err);
+        if (offlineFail) {
+          setOfflineBlocked(true);
+          setPlaybackError(t('offlineDownloadAudioBody'));
+          showDownloadFirstAlert({
+            kind: 'audio',
+            title: t('offlineDownloadTitle'),
+            body: t('offlineDownloadAudioBody'),
+            okLabel: t('ok'),
+            switchOnlineLabel: t('switchOnline'),
+            downloadsLabel: t('goToDownloads'),
+            offlineModeActive: userDataRef.current.offlineMode,
+            onSwitchOnline: () => {
+              updateSettings({ offlineMode: false })
+                .then(() => {
+                  startLoadingLessonRef.current?.(lesson, seriesId, true, true).catch(() => {});
+                })
+                .catch(() => {});
+            },
+            onOpenDownloads: () => router.push('/(tabs)/downloads'),
+          });
+        } else {
+          const msg = err instanceof Error ? err.message : 'Unable to load audio';
+          setPlaybackError(msg);
+        }
         setIsPreparing(false);
         setWantsPlay(false);
         pendingPlayAfterReplaceRef.current = false;
       }
     },
-    [player, safePause, savePosition, resolvePlayableUri, applyReplace]
+    [player, safePause, savePosition, resolvePlayableUri, applyReplace, t, updateSettings]
   );
+
+  useEffect(() => {
+    startLoadingLessonRef.current = startLoadingLesson;
+  }, [startLoadingLesson]);
 
   const ensureLessonLoaded = useCallback(
     (lesson: DerseLesson, seriesId: string, autoPlay = false) => {
@@ -394,6 +461,7 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
     setExactDurationSec(0);
     setWantsPlay(false);
     setPlaybackError(null);
+    setOfflineBlocked(false);
   }, [player, safePause, savePosition]);
 
   // Apply speed, non-AMR pending seek, and pending play whenever native player reaches ready state
@@ -727,6 +795,7 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
       isSeeking,
       cacheProgress,
       playbackError,
+      offlineBlocked,
       isExactDuration,
       currentTime: displayedTime,
       duration: effectiveDuration,
@@ -758,6 +827,7 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
       wantsPlay,
       cacheProgress,
       playbackError,
+      offlineBlocked,
       isExactDuration,
       displayedTime,
       effectiveDuration,

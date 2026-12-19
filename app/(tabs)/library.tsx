@@ -18,6 +18,7 @@ import { useDownloads } from '@/src/hooks/useDownloads';
 import { FONT_FAMILY, getCategoryAccent } from '@/src/theme/durusTheme';
 import { DerseLesson, DerseSeries, SeriesCategory } from '@/src/types/derse';
 import { formatBytes, searchAndSortSeries } from '@/src/utils/catalogMerge';
+import { isRemoteHttpUrl, showDownloadFirstAlert } from '@/src/utils/offlineGuard';
 
 type LibrarySegment = 'categories' | 'series' | 'pdf';
 
@@ -108,7 +109,7 @@ const CATEGORY_TILES: CategoryTile[] = [
 
 export default function LibraryScreen() {
   const { segment: initialSegment } = useLocalSearchParams<{ segment?: string }>();
-  const { catalog, userData, lang, palette, t } = useDerse();
+  const { catalog, userData, lang, palette, t, updateSettings } = useDerse();
   const { downloads, downloadLesson } = useDownloads();
 
   const [selectedSegment, setSelectedSegment] = useState<LibrarySegment | null>(null);
@@ -385,15 +386,40 @@ export default function LibraryScreen() {
 
                   <View style={styles.pdfBtns}>
                     <Pressable
-                      onPress={() =>
+                      onPress={() => {
+                        const localUri = downloads[item.lesson.id]?.localUri;
+                        const targetUrl = localUri || item.lesson.audioUrl || item.lesson.embedUrl;
+                        if (userData.offlineMode && !localUri && isRemoteHttpUrl(targetUrl)) {
+                          showDownloadFirstAlert({
+                            kind: 'pdf',
+                            title: t('offlineDownloadTitle'),
+                            body: t('offlineDownloadPdfBody'),
+                            okLabel: t('ok'),
+                            switchOnlineLabel: t('switchOnline'),
+                            downloadsLabel: t('goToDownloads'),
+                            offlineModeActive: true,
+                            onSwitchOnline: () => {
+                              updateSettings({ offlineMode: false })
+                                .then(() => {
+                                  router.push({
+                                    pathname: '/pdf-viewer',
+                                    params: { url: targetUrl, title: item.lesson.title },
+                                  });
+                                })
+                                .catch(() => {});
+                            },
+                            onOpenDownloads: () => router.push('/(tabs)/downloads'),
+                          });
+                          return;
+                        }
                         router.push({
                           pathname: '/pdf-viewer',
                           params: {
-                            url: item.lesson.audioUrl ?? item.lesson.embedUrl,
+                            url: targetUrl,
                             title: item.lesson.title,
                           },
-                        })
-                      }
+                        });
+                      }}
                       style={[styles.pdfOpenBtn, { backgroundColor: palette.primary }]}
                     >
                       <Ionicons name="open-outline" size={16} color="#FFFFFF" />

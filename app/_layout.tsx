@@ -13,6 +13,7 @@ import 'react-native-reanimated';
 
 import { AudioPlayerProvider } from '@/src/context/AudioPlayerContext';
 import { DerseProvider, useDerse } from '@/src/context/DerseContext';
+import { useAutoUpdateManager } from '@/src/hooks/useAutoUpdateManager';
 
 export { ErrorBoundary } from 'expo-router';
 
@@ -60,6 +61,7 @@ export default function RootLayout() {
 
 function RootLayoutNav() {
   const { isDark, palette, t } = useDerse();
+  useAutoUpdateManager();
 
   return (
     <>

@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { TopHeaderBar } from '@/src/components/derse/TopHeaderBar';
 import { useDerse } from '@/src/context/DerseContext';
+import { checkAndApplyOtaUpdate } from '@/src/services/appUpdateService';
 import { CARD_ELEVATION, FONT_FAMILY } from '@/src/theme/durusTheme';
 import { LanguageCode } from '@/src/types/derse';
 
@@ -36,6 +37,27 @@ export default function MoreScreen() {
   const isAm = lang === 'am';
   const isAr = lang === 'ar';
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
+  const [otaChecking, setOtaChecking] = useState(false);
+
+  const handleCheckOta = async () => {
+    setOtaChecking(true);
+    setSyncMessage(t('updateChecking'));
+    try {
+      const res = await checkAndApplyOtaUpdate({
+        silent: false,
+        title: t('updateReadyTitle'),
+        body: t('updateReadyBody'),
+        applyNowLabel: t('retry') === 'Retry' ? 'Update Now' : t('ok'),
+        laterLabel: t('cancel'),
+      });
+      if (res === 'updated') setSyncMessage(t('updateApplied'));
+      else if (res === 'up_to_date') setSyncMessage(t('updateLatest'));
+      else if (res === 'unavailable') setSyncMessage(t('updateUnavailable'));
+      else setSyncMessage(t('refreshError'));
+    } finally {
+      setOtaChecking(false);
+    }
+  };
 
   const completedCount = Object.values(userData.lessonStates).filter((s) => s.completed).length;
   const bookmarkedIds = Object.entries(userData.lessonStates)
@@ -226,6 +248,22 @@ export default function MoreScreen() {
             </View>
             <Ionicons name="chevron-forward" size={18} color={palette.textMuted} />
           </Pressable>
+          <Pressable
+            onPress={handleCheckOta}
+            disabled={otaChecking}
+            style={[styles.listRow, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.border }]}
+          >
+            <Ionicons name="cloud-download-outline" size={20} color={palette.sapphire} />
+            <View style={styles.flex1}>
+              <Text style={[styles.rowLabel, { color: palette.text }]}>
+                {otaChecking ? t('updateChecking') : t('checkForUpdates')}
+              </Text>
+              <Text style={[styles.mutedText, { color: palette.textMuted }]}>
+                {t('autoUpdateSub')}
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={palette.textMuted} />
+          </Pressable>
           {syncMessage ? (
             <Text style={[styles.syncNotice, { color: palette.accent }]}>{syncMessage}</Text>
           ) : null}
@@ -333,7 +371,7 @@ export default function MoreScreen() {
             <Text style={[styles.rowLabel, styles.flex1, { color: palette.text }]}>
               {isAm ? 'ስሪት' : isAr ? 'الإصدار' : 'Version'}
             </Text>
-            <Text style={[styles.mutedText, { color: palette.textMuted }]}>v1.0.6</Text>
+            <Text style={[styles.mutedText, { color: palette.textMuted }]}>v1.0.7</Text>
           </View>
           <View style={[styles.listRow, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.border }]}>
             <Text style={[styles.rowLabel, styles.flex1, { color: palette.text }]}>

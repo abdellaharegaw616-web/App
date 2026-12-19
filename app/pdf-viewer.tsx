@@ -16,15 +16,17 @@ import { ErrorView } from '@/src/components/derse/StateViews';
 import { TopHeaderBar } from '@/src/components/derse/TopHeaderBar';
 import { useDerse } from '@/src/context/DerseContext';
 import { CARD_ELEVATION, FONT_FAMILY } from '@/src/theme/durusTheme';
+import { isRemoteHttpUrl } from '@/src/utils/offlineGuard';
 
 type ReaderMode = 'gview' | 'direct';
 type ReaderTint = 'light' | 'sepia' | 'night';
 
 export default function PdfViewerScreen() {
   const { url, title } = useLocalSearchParams<{ url?: string; title?: string }>();
-  const { palette, lang, t } = useDerse();
+  const { palette, lang, userData, updateSettings, t } = useDerse();
 
-  const isRemoteHttp = Boolean(url && /^https?:\/\//i.test(url));
+  const isRemoteHttp = isRemoteHttpUrl(url);
+  const blockedOffline = userData.offlineMode && isRemoteHttp;
   const [mode, setMode] = useState<ReaderMode>(isRemoteHttp ? 'gview' : 'direct');
   const [tint, setTint] = useState<ReaderTint>('light');
   const [loading, setLoading] = useState(true);
@@ -153,16 +155,59 @@ export default function PdfViewerScreen() {
 
       {/* Reader Surface */}
       <View style={styles.readerWrap}>
-        {loadError ? (
+        {blockedOffline ? (
           <View style={styles.fallbackBox}>
-            <Ionicons name="document-attach-outline" size={44} color={palette.primary} />
+            <Ionicons name="cloud-offline-outline" size={52} color={palette.gold} />
             <Text style={[styles.fallbackTitle, { color: palette.text }]}>
-              {isAm
+              {t('offlineDownloadTitle')}
+            </Text>
+            <Text style={[styles.fallbackSub, { color: palette.textMuted }]}>
+              {t('offlineDownloadPdfBody')}
+            </Text>
+            <View style={styles.fallbackActions}>
+              <Pressable
+                onPress={() => {
+                  updateSettings({ offlineMode: false }).catch(() => {});
+                  setLoadError(false);
+                  setLoading(true);
+                  setReloadKey((k) => k + 1);
+                }}
+                style={[styles.fallbackBtn, { backgroundColor: palette.primary }]}
+              >
+                <Ionicons name="wifi" size={16} color="#FFFFFF" />
+                <Text style={[styles.fallbackBtnText, { color: '#FFFFFF' }]}>
+                  {t('switchOnline')}
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={() => router.push('/(tabs)/downloads')}
+                style={[
+                  styles.fallbackBtn,
+                  { backgroundColor: palette.surfaceElevated, borderColor: palette.border, borderWidth: 1 },
+                ]}
+              >
+                <Ionicons name="download-outline" size={16} color={palette.text} />
+                <Text style={[styles.fallbackBtnText, { color: palette.text }]}>
+                  {t('goToDownloads')}
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+        ) : loadError ? (
+          <View style={styles.fallbackBox}>
+            <Ionicons name={isRemoteHttp ? 'cloud-offline-outline' : 'document-attach-outline'} size={46} color={isRemoteHttp ? palette.gold : palette.primary} />
+            <Text style={[styles.fallbackTitle, { color: palette.text }]}>
+              {isRemoteHttp ? t('offlineDownloadTitle') : isAm
                 ? 'ፒዲኤፉን በውጫዊ መተግበሪያ ይክፈቱ'
                 : isAr
                 ? 'افتح الملف في قارئ PDF خارجي'
                 : 'Open PDF in External Reader'}
             </Text>
+            {isRemoteHttp ? (
+              <Text style={[styles.fallbackSub, { color: palette.textMuted }]}>
+                {t('offlineDownloadPdfBody')}
+              </Text>
+            ) : null}
             <View style={styles.fallbackActions}>
               <Pressable
                 onPress={() => {
@@ -287,6 +332,13 @@ const styles = StyleSheet.create({
     fontFamily: FONT_FAMILY.bold,
     fontSize: 16,
     textAlign: 'center',
+  },
+  fallbackSub: {
+    fontFamily: FONT_FAMILY.regular,
+    fontSize: 13.5,
+    lineHeight: 20,
+    textAlign: 'center',
+    paddingHorizontal: 12,
   },
   fallbackActions: {
     flexDirection: 'row',
