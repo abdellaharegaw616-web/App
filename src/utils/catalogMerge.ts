@@ -65,7 +65,7 @@ export function mergeCatalogs(existing: DerseCatalog, incoming: DerseCatalog): D
 
   const mergedSeries = Array.from(seriesMap.values()).map((s) => ({
     ...s,
-    lessons: s.lessons.sort((a, b) => a.postId - b.postId),
+    lessons: sortLessons(s.lessons, 'oldest'),
   }));
 
   return {

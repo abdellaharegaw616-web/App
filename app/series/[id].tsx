@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  ActivityIndicator,
   BackHandler,
   FlatList,
   Pressable,
@@ -11,18 +12,22 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LessonRow } from '@/src/components/derse/LessonRow';
 import { MixedText } from '@/src/components/derse/MixedText';
 import { EmptyView, ErrorView, LoadingView } from '@/src/components/derse/StateViews';
 import { TopHeaderBar } from '@/src/components/derse/TopHeaderBar';
 import { useDerse } from '@/src/context/DerseContext';
 import { useDownloads } from '@/src/hooks/useDownloads';
+import { PLAYBACK_SPEEDS, useLessonPlayer } from '@/src/hooks/useLessonPlayer';
 import { CARD_ELEVATION, FONT_FAMILY } from '@/src/theme/durusTheme';
-import { sortLessons } from '@/src/utils/catalogMerge';
+import { DerseLesson } from '@/src/types/derse';
+import { formatDuration, sortLessons } from '@/src/utils/catalogMerge';
 
 type SeriesFilter = 'all' | 'uncompleted' | 'completed' | 'favorites';
 
 export default function SeriesDetailScreen() {
+  const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { catalog, userData, isLoading, lang, palette, t } = useDerse();
   const {
@@ -38,6 +43,8 @@ export default function SeriesDetailScreen() {
   const [ascending, setAscending] = useState(true);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<SeriesFilter>('all');
+  const [activeLessonId, setActiveLessonId] = useState<string | null>(null);
+  const [autoPlayTrigger, setAutoPlayTrigger] = useState(false);
 
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -69,6 +76,45 @@ export default function SeriesDetailScreen() {
     });
   }, [series, ascending, query, filter, userData.lessonStates]);
 
+  const audioList = useMemo(
+    () => (series ? series.lessons.filter((l) => l.mediaType !== 'document') : []),
+    [series]
+  );
+
+  const activeLesson: DerseLesson | null = useMemo(
+    () => (activeLessonId ? audioList.find((l) => l.id === activeLessonId) ?? null : null),
+    [activeLessonId, audioList]
+  );
+
+  const activeAudioIdx = useMemo(
+    () => (activeLesson ? audioList.findIndex((l) => l.id === activeLesson.id) : -1),
+    [activeLesson, audioList]
+  );
+  const prevAudio = activeAudioIdx > 0 ? audioList[activeAudioIdx - 1] : null;
+  const nextAudio =
+    activeAudioIdx >= 0 && activeAudioIdx < audioList.length - 1
+      ? audioList[activeAudioIdx + 1]
+      : null;
+
+  const {
+    isPlaying: miniPlaying,
+    isBuffering: miniBuffering,
+    currentTime: miniTime,
+    duration: miniDuration,
+    speed: miniSpeed,
+    togglePlayPause: miniTogglePlay,
+    skipBy: miniSkipBy,
+    setPlaybackSpeed: miniSetSpeed,
+  } = useLessonPlayer(
+    activeLesson,
+    () => {
+      if (nextAudio) {
+        setAutoPlayTrigger(true);
+        setActiveLessonId(nextAudio.id);
+      }
+    },
+    autoPlayTrigger
+  );
   if (isLoading) {
     return <LoadingView message={t('loading')} palette={palette} />;
   }
@@ -100,6 +146,10 @@ export default function SeriesDetailScreen() {
   const pdfLesson = series.lessons.find((l) => l.mediaType === 'document');
   const firstLesson =
     series.lessons.find((l) => l.mediaType !== 'document') ?? series.lessons[0];
+  const resumeTarget =
+    audioList.find((l) => (userData.lessonStates[l.id]?.lastPositionSec ?? 0) > 0) ??
+    audioList.find((l) => !userData.lessonStates[l.id]?.completed) ??
+    firstLesson;
 
   const handleOpenPdf = () => {
     if (pdfLesson) {
@@ -189,6 +239,56 @@ export default function SeriesDetailScreen() {
               <Text style={[styles.metaChipText, { color: palette.primary }]}>
                 {completedCount}/{totalCount} ({progressPct}%)
               </Text>
+            </View>
+          ) : null}
+        </View>
+
+        <View style={[styles.progressCard, { backgroundColor: palette.surfaceElevated }]}>
+          <View style={styles.progressTopRow}>
+            <View>
+              <Text style={[styles.progressHeading, { color: palette.text }]}>
+                {isAm ? 'የእርስዎ እድገት' : isAr ? 'تقدمك' : 'Your progress'}
+              </Text>
+              <Text style={[styles.progressSub, { color: palette.textMuted }]}>
+                {isAm
+                  ? 'ካቆሙበት ይቀጥሉ'
+                  : isAr
+                  ? 'أكمل من حيث توقفت'
+                  : 'Continue where you left off'}
+              </Text>
+            </View>
+            <Text style={[styles.progressPctText, { color: palette.primary }]}>
+              {progressPct}%
+            </Text>
+          </View>
+
+          <View style={[styles.progressTrack, { backgroundColor: palette.border }]}>
+            <View
+              style={[
+                styles.progressFill,
+                { width: `${progressPct}%`, backgroundColor: palette.primary },
+              ]}
+            />
+          </View>
+
+          {resumeTarget ? (
+            <View style={styles.continueRow}>
+              <Pressable
+                onPress={() => {
+                  if (resumeTarget.mediaType !== 'document') {
+                    setAutoPlayTrigger(true);
+                    setActiveLessonId(resumeTarget.id);
+                  } else {
+                    router.push({ pathname: '/lesson/[id]', params: { id: resumeTarget.id } });
+                  }
+                }}
+                style={[styles.continueBtn, { backgroundColor: palette.primary }]}
+              >
+                <Ionicons name="play-circle" size={16} color="#FFFFFF" />
+                <Text style={styles.continueBtnText}>
+                  {isAm ? 'ቀጥል' : isAr ? 'متابعة' : 'Continue'}
+                </Text>
+              </Pressable>
             </View>
           ) : null}
         </View>
@@ -332,10 +432,22 @@ export default function SeriesDetailScreen() {
             index={ascending ? index : sortedLessons.length - 1 - index}
             lesson={item}
             isDownloaded={Boolean(downloads[item.id])}
+            isActive={activeLessonId === item.id}
+            isPlaying={activeLessonId === item.id && miniPlaying}
             downloadProgress={progressMap[item.id]}
             onPress={() =>
               router.push({ pathname: '/lesson/[id]', params: { id: item.id } })
             }
+            onPlayPress={() => {
+              if (item.mediaType === 'document') {
+                router.push({ pathname: '/lesson/[id]', params: { id: item.id } });
+              } else if (activeLessonId === item.id) {
+                miniTogglePlay();
+              } else {
+                setAutoPlayTrigger(true);
+                setActiveLessonId(item.id);
+              }
+            }}
             onDownloadPress={() => downloadLesson(series.id, item)}
             onPausePress={() => pauseDownload(item.id)}
             onResumePress={() => resumeDownload(item.id, series.id)}
@@ -352,6 +464,123 @@ export default function SeriesDetailScreen() {
           />
         }
       />
+
+      {/* Docked Bottom Mini-Player Bar (IlmFelagi style) */}
+      {activeLesson ? (
+        <View
+          style={[
+            styles.miniPlayer,
+            {
+              backgroundColor: palette.surface,
+              borderTopColor: palette.border,
+              paddingBottom: Math.max(insets.bottom, 10),
+            },
+          ]}
+        >
+          <View style={[styles.miniTrack, { backgroundColor: palette.surfaceElevated }]}>
+            <View
+              style={[
+                styles.miniFill,
+                {
+                  width: `${
+                    miniDuration > 0
+                      ? Math.min(100, Math.round((miniTime / miniDuration) * 100))
+                      : 0
+                  }%`,
+                  backgroundColor: palette.primary,
+                },
+              ]}
+            />
+          </View>
+
+          <View style={styles.miniBody}>
+            <Pressable
+              onPress={miniTogglePlay}
+              style={[styles.miniPlayBtn, { backgroundColor: palette.primary }]}
+            >
+              {miniBuffering ? (
+                <ActivityIndicator size="small" color="#FFFFFF" />
+              ) : (
+                <Ionicons name={miniPlaying ? 'pause' : 'play'} size={20} color="#FFFFFF" />
+              )}
+            </Pressable>
+
+            <View style={styles.miniRightCol}>
+              <Pressable
+                onPress={() =>
+                  router.push({ pathname: '/lesson/[id]', params: { id: activeLesson.id } })
+                }
+                style={styles.miniTopInfo}
+              >
+                <MixedText weight="bold" style={[styles.miniTitle, { color: palette.text }]} numberOfLines={1}>
+                  {activeLesson.title}
+                </MixedText>
+                <Text style={[styles.miniTime, { color: palette.textMuted }]}>
+                  {formatDuration(miniTime)} / {miniDuration > 0 ? formatDuration(miniDuration) : '--:--'}
+                </Text>
+              </Pressable>
+
+              <View style={styles.miniControlsRow}>
+                <Pressable
+                  disabled={!prevAudio}
+                  onPress={() => {
+                    if (prevAudio) {
+                      setAutoPlayTrigger(true);
+                      setActiveLessonId(prevAudio.id);
+                    }
+                  }}
+                  style={[styles.miniIconBtn, !prevAudio && { opacity: 0.35 }]}
+                >
+                  <Ionicons name="play-skip-back" size={18} color={palette.text} />
+                </Pressable>
+
+                <Pressable onPress={() => miniSkipBy(-15)} style={styles.miniIconBtn}>
+                  <Ionicons name="play-back" size={18} color={palette.text} />
+                </Pressable>
+
+                <Pressable onPress={() => miniSkipBy(15)} style={styles.miniIconBtn}>
+                  <Ionicons name="play-forward" size={18} color={palette.text} />
+                </Pressable>
+
+                <Pressable
+                  disabled={!nextAudio}
+                  onPress={() => {
+                    if (nextAudio) {
+                      setAutoPlayTrigger(true);
+                      setActiveLessonId(nextAudio.id);
+                    }
+                  }}
+                  style={[styles.miniIconBtn, !nextAudio && { opacity: 0.35 }]}
+                >
+                  <Ionicons name="play-skip-forward" size={18} color={palette.text} />
+                </Pressable>
+
+                <Pressable
+                  onPress={() => {
+                    const idx = PLAYBACK_SPEEDS.indexOf(
+                      miniSpeed as (typeof PLAYBACK_SPEEDS)[number]
+                    );
+                    miniSetSpeed(PLAYBACK_SPEEDS[(idx + 1) % PLAYBACK_SPEEDS.length]);
+                  }}
+                  style={styles.miniIconBtn}
+                >
+                  <Text style={[styles.miniSpeedText, { color: palette.text }]}>{miniSpeed}x</Text>
+                </Pressable>
+
+                <Pressable
+                  onPress={() => {
+                    if (miniPlaying) miniTogglePlay();
+                    setActiveLessonId(null);
+                  }}
+                  style={styles.miniIconBtn}
+                >
+                  <Ionicons name="close" size={20} color={palette.textMuted} />
+                </Pressable>
+              </View>
+            </View>
+          </View>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -389,6 +618,36 @@ const styles = StyleSheet.create({
     borderRadius: 16,
   },
   metaChipText: { fontFamily: FONT_FAMILY.bold, fontSize: 12 },
+  progressCard: {
+    borderRadius: 18,
+    padding: 14,
+    gap: 10,
+    marginTop: 4,
+  },
+  progressTopRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  progressHeading: { fontFamily: FONT_FAMILY.bold, fontSize: 14 },
+  progressSub: { fontFamily: FONT_FAMILY.regular, fontSize: 12, marginTop: 2 },
+  progressPctText: { fontFamily: FONT_FAMILY.bold, fontSize: 15 },
+  progressTrack: {
+    height: 6,
+    borderRadius: 3,
+    overflow: 'hidden',
+  },
+  progressFill: { height: '100%', borderRadius: 3 },
+  continueRow: { alignItems: 'flex-end' },
+  continueBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 20,
+  },
+  continueBtnText: { color: '#FFFFFF', fontFamily: FONT_FAMILY.bold, fontSize: 13 },
   stackedBtns: { gap: 10, marginTop: 6 },
   primaryFullBtn: {
     flexDirection: 'row',
@@ -449,4 +708,43 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   filterText: { fontFamily: FONT_FAMILY.bold, fontSize: 12 },
+  miniPlayer: {
+    borderTopWidth: 1,
+    elevation: 10,
+  },
+  miniTrack: { height: 3, width: '100%' },
+  miniFill: { height: '100%' },
+  miniBody: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 14,
+    paddingTop: 10,
+    gap: 12,
+  },
+  miniPlayBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  miniRightCol: { flex: 1, gap: 6 },
+  miniTopInfo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  miniTitle: { flex: 1, fontSize: 13 },
+  miniTime: { fontFamily: FONT_FAMILY.medium, fontSize: 11 },
+  miniControlsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  miniIconBtn: {
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+  },
+  miniSpeedText: { fontFamily: FONT_FAMILY.bold, fontSize: 12 },
 });

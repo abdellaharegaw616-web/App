@@ -71,6 +71,10 @@ export function useLessonPlayer(
       if (speed !== 1) {
         player.setPlaybackRate(speed);
       }
+      if (autoStart || wantsPlay) {
+        if (wantsPlay) queueMicrotask(() => setWantsPlay(false));
+        player.play();
+      }
     } else if (pendingSeekSecRef.current !== null) {
       const targetPos = pendingSeekSecRef.current;
       pendingSeekSecRef.current = null;
@@ -80,7 +84,7 @@ export function useLessonPlayer(
       queueMicrotask(() => setWantsPlay(false));
       player.play();
     }
-  }, [lesson, playableUri, status.isLoaded, status.duration, status.playing, wantsPlay, speed, player, userData.lessonStates]);
+  }, [lesson, playableUri, status.isLoaded, status.duration, status.playing, wantsPlay, autoStart, speed, player, userData.lessonStates]);
 
   // Periodically save position
   useEffect(() => {

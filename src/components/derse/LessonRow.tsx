@@ -11,8 +11,11 @@ interface LessonRowProps {
   index: number;
   lesson: DerseLesson;
   isDownloaded: boolean;
+  isActive?: boolean;
+  isPlaying?: boolean;
   downloadProgress?: DownloadProgress;
   onPress: () => void;
+  onPlayPress?: () => void;
   onDownloadPress?: () => void;
   onPausePress?: () => void;
   onResumePress?: () => void;
@@ -23,8 +26,11 @@ export const LessonRow = React.memo(function LessonRow({
   index,
   lesson,
   isDownloaded,
+  isActive = false,
+  isPlaying = false,
   downloadProgress,
   onPress,
+  onPlayPress,
   onDownloadPress,
   onPausePress,
   onResumePress,
@@ -73,6 +79,13 @@ export const LessonRow = React.memo(function LessonRow({
       onPress={onPress}
       style={({ pressed }) => [
         styles.row,
+        isActive && {
+          backgroundColor: palette.surfaceElevated,
+          borderRadius: 16,
+          paddingHorizontal: 10,
+          borderBottomWidth: 0,
+          marginVertical: 3,
+        },
         {
           borderBottomColor: palette.border,
           opacity: pressed ? 0.75 : 1,
@@ -81,26 +94,48 @@ export const LessonRow = React.memo(function LessonRow({
       accessibilityRole="button"
     >
       {/* Left Circular Play / PDF / Completed Icon */}
-      <View
+      <Pressable
+        onPress={onPlayPress ?? onPress}
+        hitSlop={6}
         style={[
           styles.playCircle,
           {
-            backgroundColor: isCompleted ? palette.primary : palette.surfaceElevated,
+            backgroundColor:
+              isActive || isCompleted ? palette.primary : palette.surfaceElevated,
           },
         ]}
       >
         <Ionicons
-          name={isCompleted ? 'checkmark' : isPdf ? 'document-text' : 'play'}
+          name={
+            isActive
+              ? isPlaying
+                ? 'pause'
+                : 'play'
+              : isCompleted
+              ? 'checkmark'
+              : isPdf
+              ? 'document-text'
+              : 'play'
+          }
           size={19}
-          color={isCompleted ? '#FFFFFF' : isPdf ? palette.accent : palette.text}
+          color={isActive || isCompleted ? '#FFFFFF' : isPdf ? palette.accent : palette.text}
         />
-      </View>
+      </Pressable>
 
       {/* Title & Clean Single-Line Metadata */}
       <View style={styles.content}>
-        <MixedText weight="bold" style={[styles.title, { color: palette.text }]} numberOfLines={2}>
-          {displayTitle}
-        </MixedText>
+        <View style={styles.titleRow}>
+          <MixedText weight="bold" style={[styles.title, { color: palette.text, flex: 1 }]} numberOfLines={2}>
+            {displayTitle}
+          </MixedText>
+          {isActive ? (
+            <View style={[styles.statusPill, { backgroundColor: palette.primarySoft }]}>
+              <Text style={[styles.statusPillText, { color: palette.primary }]}>
+                {isPlaying ? 'Playing' : 'Paused'}
+              </Text>
+            </View>
+          ) : null}
+        </View>
 
         <View style={styles.metaRow}>
           <Ionicons
@@ -179,6 +214,20 @@ const styles = StyleSheet.create({
   content: {
     flex: 1,
     gap: 4,
+  },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  statusPill: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 10,
+  },
+  statusPillText: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 10,
   },
   title: {
     fontSize: 15,

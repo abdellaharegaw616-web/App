@@ -10,7 +10,7 @@ import {
 } from '../types/derse';
 
 const USER_DATA_KEY = '@durus/derse_user_data_v1';
-const CATALOG_CACHE_KEY = '@durus/derse_catalog_cache_v2';
+const CATALOG_CACHE_KEY = '@durus/derse_catalog_cache_v3';
 
 const DEFAULT_GOALS = [
   { id: 'g1', title: 'በቀን 30 ደቂቃ ደርስ ማዳመጥ', current: 0, target: 30, unit: 'min' },
