@@ -45,7 +45,7 @@ interface DerseContextValue {
   toggleBookmark: (lessonId: string) => Promise<void>;
   toggleFavorite: (lessonId: string) => Promise<void>;
   toggleCompleted: (lessonId: string, value?: boolean) => Promise<void>;
-  savePosition: (lessonId: string, sec: number) => Promise<void>;
+  savePosition: (lessonId: string, sec: number, flushUi?: boolean) => Promise<void>;
   saveNote: (lessonId: string, note: string) => Promise<void>;
   attachImportedAudio: (lessonId: string, audio: ImportedAudio | null) => Promise<void>;
   recordDownload: (lessonId: string, record: DownloadedLessonFile | null) => Promise<void>;
@@ -94,20 +94,20 @@ export function DerseProvider({ children }: { children: React.ReactNode }) {
   const systemScheme = useColorScheme();
   const [catalog, setCatalog] = useState<DerseCatalog>(getBundledCatalog);
   const [userData, setUserData] = useState<UserDataStore>(DEFAULT_USER_DATA);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   useEffect(() => {
     let active = true;
     (async () => {
       try {
-        const [loadedCatalog, loadedUser] = await Promise.all([
-          getInitialCatalog(),
-          loadUserData(),
-        ]);
+        const loadedUser = await loadUserData();
         if (active) {
-          setCatalog(loadedCatalog);
           setUserData(loadedUser);
+        }
+        const loadedCatalog = await getInitialCatalog();
+        if (active && loadedCatalog !== getBundledCatalog()) {
+          setCatalog(loadedCatalog);
         }
       } finally {
         if (active) setIsLoading(false);
@@ -203,9 +203,15 @@ export function DerseProvider({ children }: { children: React.ReactNode }) {
     [getState]
   );
 
-  const savePosition = useCallback(async (lessonId: string, sec: number) => {
-    const next = await updateLessonState(lessonId, { lastPositionSec: Math.max(0, sec) });
-    setUserData(next);
+  const savePosition = useCallback(async (lessonId: string, sec: number, flushUi = false) => {
+    const next = await updateLessonState(
+      lessonId,
+      { lastPositionSec: Math.max(0, sec) },
+      !flushUi
+    );
+    if (flushUi) {
+      setUserData(next);
+    }
   }, []);
 
   const saveNote = useCallback(async (lessonId: string, note: string) => {

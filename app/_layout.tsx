@@ -7,10 +7,11 @@ import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { I18nManager } from 'react-native';
 import 'react-native-reanimated';
 
+import { AudioPlayerProvider } from '@/src/context/AudioPlayerContext';
 import { DerseProvider, useDerse } from '@/src/context/DerseContext';
 
 export { ErrorBoundary } from 'expo-router';
@@ -19,7 +20,7 @@ export const unstable_settings = {
   anchor: '(tabs)',
 };
 
-SplashScreen.preventAutoHideAsync();
+SplashScreen.preventAutoHideAsync().catch(() => {});
 I18nManager.allowRTL(false);
 I18nManager.forceRTL(false);
 
@@ -29,24 +30,30 @@ export default function RootLayout() {
     NotoSansEthiopic_500Medium,
     NotoSansEthiopic_700Bold,
   });
+  const [fontTimedOut, setFontTimedOut] = useState(false);
 
   useEffect(() => {
-    if (error) throw error;
-  }, [error]);
+    const timer = setTimeout(() => setFontTimedOut(true), 1500);
+    return () => clearTimeout(timer);
+  }, []);
+
+  const ready = loaded || Boolean(error) || fontTimedOut;
 
   useEffect(() => {
-    if (loaded) {
-      SplashScreen.hideAsync();
+    if (ready) {
+      SplashScreen.hideAsync().catch(() => {});
     }
-  }, [loaded]);
+  }, [ready]);
 
-  if (!loaded) {
+  if (!ready) {
     return null;
   }
 
   return (
     <DerseProvider>
-      <RootLayoutNav />
+      <AudioPlayerProvider>
+        <RootLayoutNav />
+      </AudioPlayerProvider>
     </DerseProvider>
   );
 }

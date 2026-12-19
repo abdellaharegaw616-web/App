@@ -23,8 +23,8 @@ import { useDownloads } from '@/src/hooks/useDownloads';
 import {
   PLAYBACK_SPEEDS,
   SLEEP_TIMER_OPTIONS,
-  useLessonPlayer,
-} from '@/src/hooks/useLessonPlayer';
+  useGlobalAudioPlayer,
+} from '@/src/context/AudioPlayerContext';
 import { CARD_ELEVATION, FONT_FAMILY, getCategoryAccent } from '@/src/theme/durusTheme';
 import { formatBytes, formatDuration } from '@/src/utils/catalogMerge';
 
@@ -90,39 +90,49 @@ export default function LessonPlayerScreen() {
   const [noteSavedMsg, setNoteSavedMsg] = useState(false);
   const [scrubRatio, setScrubRatio] = useState<number | null>(null);
   const [seekWidth, setSeekWidth] = useState(280);
-  const [autoPlayNext, setAutoPlayNext] = useState(true);
 
   const {
-    playableUri,
-    isPlaying,
-    isBuffering,
-    isPreparing,
-    cacheProgress,
-    playbackError,
-    isExactDuration,
-    currentTime,
-    duration,
+    activeLesson,
+    playableUri: globalPlayableUri,
+    isPlaying: globalIsPlaying,
+    isBuffering: globalIsBuffering,
+    isPreparing: globalIsPreparing,
+    cacheProgress: globalCacheProgress,
+    playbackError: globalPlaybackError,
+    isExactDuration: globalIsExactDuration,
+    currentTime: globalCurrentTime,
+    duration: globalDuration,
     speed,
     sleepMinutes,
     sleepRemainingSec,
+    autoPlayNext,
+    setAutoPlayNext,
+    ensureLessonLoaded,
+    playLesson,
     togglePlayPause,
     seekTo,
     skipBy,
     setPlaybackSpeed,
     setSleepMinutes,
     retryLoad,
-  } = useLessonPlayer(
-    lesson,
-    () => {
-      if (autoPlayNext && nextLesson) {
-        router.replace({
-          pathname: '/lesson/[id]',
-          params: { id: nextLesson.id, autoplay: '1' },
-        });
-      }
-    },
-    autoplay === '1'
-  );
+  } = useGlobalAudioPlayer();
+
+  useEffect(() => {
+    if (lesson) {
+      ensureLessonLoaded(lesson, seriesId, autoplay === '1');
+    }
+  }, [lesson, seriesId, autoplay, ensureLessonLoaded]);
+
+  const isCurrentActive = Boolean(lesson && activeLesson?.id === lesson.id);
+  const playableUri = isCurrentActive ? globalPlayableUri : lesson?.audioUrl ?? null;
+  const isPlaying = isCurrentActive ? globalIsPlaying : false;
+  const isBuffering = isCurrentActive ? globalIsBuffering : false;
+  const isPreparing = isCurrentActive ? globalIsPreparing : false;
+  const cacheProgress = isCurrentActive ? globalCacheProgress : 0;
+  const playbackError = isCurrentActive ? globalPlaybackError : null;
+  const isExactDuration = isCurrentActive ? globalIsExactDuration : false;
+  const currentTime = isCurrentActive ? globalCurrentTime : userState?.lastPositionSec ?? 0;
+  const duration = isCurrentActive ? globalDuration : lesson?.durationSec ?? 0;
 
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -538,13 +548,15 @@ export default function LessonPlayerScreen() {
 
               <Pressable
                 disabled={!prevLesson}
-                onPress={() =>
-                  prevLesson &&
-                  router.replace({
-                    pathname: '/lesson/[id]',
-                    params: { id: prevLesson.id, autoplay: isPlaying ? '1' : '0' },
-                  })
-                }
+                onPress={() => {
+                  if (prevLesson) {
+                    playLesson(prevLesson, seriesId, isPlaying);
+                    router.replace({
+                      pathname: '/lesson/[id]',
+                      params: { id: prevLesson.id, autoplay: isPlaying ? '1' : '0' },
+                    });
+                  }
+                }}
                 style={[styles.sideIconBtn, !prevLesson && { opacity: 0.3 }]}
               >
                 <Ionicons name="play-skip-back" size={22} color={palette.text} />
@@ -587,13 +599,15 @@ export default function LessonPlayerScreen() {
 
               <Pressable
                 disabled={!nextLesson}
-                onPress={() =>
-                  nextLesson &&
-                  router.replace({
-                    pathname: '/lesson/[id]',
-                    params: { id: nextLesson.id, autoplay: isPlaying ? '1' : '0' },
-                  })
-                }
+                onPress={() => {
+                  if (nextLesson) {
+                    playLesson(nextLesson, seriesId, isPlaying);
+                    router.replace({
+                      pathname: '/lesson/[id]',
+                      params: { id: nextLesson.id, autoplay: isPlaying ? '1' : '0' },
+                    });
+                  }
+                }}
                 style={[styles.sideIconBtn, !nextLesson && { opacity: 0.3 }]}
               >
                 <Ionicons name="play-skip-forward" size={22} color={palette.text} />

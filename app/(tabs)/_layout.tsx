@@ -19,7 +19,7 @@ function TabIconBadge({
 }) {
   return (
     <View style={[styles.iconPill, focused && { backgroundColor: bg }]}>
-      <Ionicons name={name} size={20} color={color} />
+      <Ionicons name={name} size={22} color={color} />
     </View>
   );
 }
@@ -28,7 +28,7 @@ export default function TabLayout() {
   const { palette, t, userData } = useDerse();
   const insets = useSafeAreaInsets();
   const downloadedCount = Object.keys(userData.downloads).length;
-  const bottomPad = Math.max(insets.bottom, 8);
+  const bottomPad = Math.max(insets.bottom, 10);
 
   return (
     <Tabs
@@ -36,11 +36,18 @@ export default function TabLayout() {
         headerShown: false,
         tabBarActiveTintColor: palette.primary,
         tabBarInactiveTintColor: palette.textMuted,
+        tabBarIconStyle: {
+          width: 52,
+          height: 30,
+          alignItems: 'center',
+          justifyContent: 'center',
+          marginTop: 2,
+        },
         tabBarStyle: {
           backgroundColor: palette.surface,
           borderTopColor: palette.border,
           borderTopWidth: 1,
-          height: 62 + bottomPad,
+          height: 64 + bottomPad,
           paddingBottom: bottomPad,
           paddingTop: 6,
           elevation: 8,
@@ -144,9 +151,9 @@ export default function TabLayout() {
 
 const styles = StyleSheet.create({
   iconPill: {
-    paddingHorizontal: 14,
-    paddingVertical: 4,
-    borderRadius: 14,
+    width: 48,
+    height: 30,
+    borderRadius: 15,
     alignItems: 'center',
     justifyContent: 'center',
   },

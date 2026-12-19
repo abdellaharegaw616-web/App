@@ -19,7 +19,7 @@ import { EmptyView, ErrorView, LoadingView } from '@/src/components/derse/StateV
 import { TopHeaderBar } from '@/src/components/derse/TopHeaderBar';
 import { useDerse } from '@/src/context/DerseContext';
 import { useDownloads } from '@/src/hooks/useDownloads';
-import { PLAYBACK_SPEEDS, useLessonPlayer } from '@/src/hooks/useLessonPlayer';
+import { PLAYBACK_SPEEDS, useGlobalAudioPlayer } from '@/src/context/AudioPlayerContext';
 import { CARD_ELEVATION, FONT_FAMILY, getCategoryAccent } from '@/src/theme/durusTheme';
 import { DerseLesson } from '@/src/types/derse';
 import { formatDuration, sortLessons } from '@/src/utils/catalogMerge';
@@ -43,8 +43,22 @@ export default function SeriesDetailScreen() {
   const [ascending, setAscending] = useState(true);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<SeriesFilter>('all');
-  const [activeLessonId, setActiveLessonId] = useState<string | null>(null);
-  const [autoPlayTrigger, setAutoPlayTrigger] = useState(false);
+
+  const globalPlayer = useGlobalAudioPlayer();
+  const {
+    activeLesson: globalActiveLesson,
+    activeSeriesId: globalActiveSeriesId,
+    isPlaying: miniPlaying,
+    isBuffering: miniBuffering,
+    currentTime: miniTime,
+    duration: miniDuration,
+    speed: miniSpeed,
+    playLesson,
+    togglePlayPause: miniTogglePlay,
+    skipBy: miniSkipBy,
+    setPlaybackSpeed: miniSetSpeed,
+    stopAndClear,
+  } = globalPlayer;
 
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -82,8 +96,11 @@ export default function SeriesDetailScreen() {
   );
 
   const activeLesson: DerseLesson | null = useMemo(
-    () => (activeLessonId ? audioList.find((l) => l.id === activeLessonId) ?? null : null),
-    [activeLessonId, audioList]
+    () =>
+      globalActiveLesson && globalActiveSeriesId === series?.id
+        ? globalActiveLesson
+        : null,
+    [globalActiveLesson, globalActiveSeriesId, series?.id]
   );
 
   const activeAudioIdx = useMemo(
@@ -95,26 +112,6 @@ export default function SeriesDetailScreen() {
     activeAudioIdx >= 0 && activeAudioIdx < audioList.length - 1
       ? audioList[activeAudioIdx + 1]
       : null;
-
-  const {
-    isPlaying: miniPlaying,
-    isBuffering: miniBuffering,
-    currentTime: miniTime,
-    duration: miniDuration,
-    speed: miniSpeed,
-    togglePlayPause: miniTogglePlay,
-    skipBy: miniSkipBy,
-    setPlaybackSpeed: miniSetSpeed,
-  } = useLessonPlayer(
-    activeLesson,
-    () => {
-      if (nextAudio) {
-        setAutoPlayTrigger(true);
-        setActiveLessonId(nextAudio.id);
-      }
-    },
-    autoPlayTrigger
-  );
   const accent = useMemo(
     () => getCategoryAccent(series?.category, palette),
     [series?.category, palette]
@@ -292,8 +289,7 @@ export default function SeriesDetailScreen() {
               <Pressable
                 onPress={() => {
                   if (resumeTarget.mediaType !== 'document') {
-                    setAutoPlayTrigger(true);
-                    setActiveLessonId(resumeTarget.id);
+                    playLesson(resumeTarget, series.id, true);
                   } else {
                     router.push({ pathname: '/lesson/[id]', params: { id: resumeTarget.id } });
                   }
@@ -448,8 +444,8 @@ export default function SeriesDetailScreen() {
             index={ascending ? index : sortedLessons.length - 1 - index}
             lesson={item}
             isDownloaded={Boolean(downloads[item.id])}
-            isActive={activeLessonId === item.id}
-            isPlaying={activeLessonId === item.id && miniPlaying}
+            isActive={activeLesson?.id === item.id}
+            isPlaying={activeLesson?.id === item.id && miniPlaying}
             downloadProgress={progressMap[item.id]}
             onPress={() =>
               router.push({ pathname: '/lesson/[id]', params: { id: item.id } })
@@ -457,11 +453,10 @@ export default function SeriesDetailScreen() {
             onPlayPress={() => {
               if (item.mediaType === 'document') {
                 router.push({ pathname: '/lesson/[id]', params: { id: item.id } });
-              } else if (activeLessonId === item.id) {
+              } else if (activeLesson?.id === item.id) {
                 miniTogglePlay();
               } else {
-                setAutoPlayTrigger(true);
-                setActiveLessonId(item.id);
+                playLesson(item, series.id, true);
               }
             }}
             onDownloadPress={() => downloadLesson(series.id, item)}
@@ -541,8 +536,7 @@ export default function SeriesDetailScreen() {
                   disabled={!prevAudio}
                   onPress={() => {
                     if (prevAudio) {
-                      setAutoPlayTrigger(true);
-                      setActiveLessonId(prevAudio.id);
+                      playLesson(prevAudio, series.id, true);
                     }
                   }}
                   style={[styles.miniIconBtn, !prevAudio && { opacity: 0.35 }]}
@@ -562,8 +556,7 @@ export default function SeriesDetailScreen() {
                   disabled={!nextAudio}
                   onPress={() => {
                     if (nextAudio) {
-                      setAutoPlayTrigger(true);
-                      setActiveLessonId(nextAudio.id);
+                      playLesson(nextAudio, series.id, true);
                     }
                   }}
                   style={[styles.miniIconBtn, !nextAudio && { opacity: 0.35 }]}
@@ -584,10 +577,7 @@ export default function SeriesDetailScreen() {
                 </Pressable>
 
                 <Pressable
-                  onPress={() => {
-                    if (miniPlaying) miniTogglePlay();
-                    setActiveLessonId(null);
-                  }}
+                  onPress={stopAndClear}
                   style={styles.miniIconBtn}
                 >
                   <Ionicons name="close" size={20} color={palette.textMuted} />

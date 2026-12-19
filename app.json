@@ -2,7 +2,7 @@
   "expo": {
     "name": "ሸይኽ አቡ ዘር ሐሰን",
     "slug": "salafi-durus-app",
-    "version": "1.0.5",
+    "version": "1.0.6",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "salafidurusapp",
@@ -12,7 +12,7 @@
     },
     "android": {
       "package": "com.salafi.durusapp",
-      "versionCode": 5,
+      "versionCode": 6,
       "permissions": [
         "android.permission.FOREGROUND_SERVICE",
         "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",

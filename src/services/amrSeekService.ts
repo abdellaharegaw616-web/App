@@ -12,8 +12,9 @@ import {
 
 const AUDIO_CACHE_DIR = `${FileSystem.cacheDirectory ?? ''}durus_audio/`;
 const SLICE_DIR = `${FileSystem.cacheDirectory ?? ''}durus_slices/`;
-const SCAN_CHUNK_SIZE = 256 * 1024;
-const COPY_CHUNK_SIZE = 512 * 1024;
+const SCAN_CHUNK_SIZE = 512 * 1024;
+const COPY_CHUNK_SIZE = 2 * 1024 * 1024;
+let cleanedOnBoot = false;
 
 const amrIndexCache = new Map<string, AmrIndex>();
 const inFlightDownloads = new Map<string, Promise<string>>();
@@ -205,6 +206,10 @@ export async function createAmrSlice(
   }
 
   await ensureDir(SLICE_DIR);
+  if (!cleanedOnBoot) {
+    cleanedOnBoot = true;
+    cleanupAllSlices().catch(() => {});
+  }
   const safeTag = sanitizeKey(tag);
   const sliceUri = `${SLICE_DIR}slice_${safeTag}_${Date.now()}_${Math.floor(Math.random() * 1000)}.amr`;
   const srcFile = new File(localUri);

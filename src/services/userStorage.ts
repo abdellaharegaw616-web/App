@@ -46,52 +46,106 @@ const DEFAULT_LESSON_STATE: LessonUserState = {
   updatedAt: '',
 };
 
+let memoryUserData: UserDataStore | null = null;
+let loadPromise: Promise<UserDataStore> | null = null;
+let persistTimer: ReturnType<typeof setTimeout> | null = null;
+
+function cloneUserData(data: UserDataStore): UserDataStore {
+  return {
+    ...data,
+    lessonStates: { ...data.lessonStates },
+    importedAudio: { ...data.importedAudio },
+    downloads: { ...data.downloads },
+    goals: [...data.goals],
+    notifications: { ...data.notifications },
+  };
+}
+
 export async function loadUserData(): Promise<UserDataStore> {
-  try {
-    const raw = await AsyncStorage.getItem(USER_DATA_KEY);
-    if (!raw) return { ...DEFAULT_USER_DATA };
-    const parsed = JSON.parse(raw) as Partial<UserDataStore>;
-    return {
-      lessonStates: parsed.lessonStates ?? {},
-      importedAudio: parsed.importedAudio ?? {},
-      downloads: parsed.downloads ?? {},
-      language: parsed.language ?? 'am',
-      theme: parsed.theme ?? 'system',
-      wifiOnly: parsed.wifiOnly ?? true,
-      offlineMode: parsed.offlineMode ?? false,
-      largeText: parsed.largeText ?? false,
-      studentName: parsed.studentName ?? '',
-      dailyGoalMinutes: parsed.dailyGoalMinutes ?? 45,
-      todayStudyMinutes: parsed.todayStudyMinutes ?? 0,
-      goals: Array.isArray(parsed.goals) && parsed.goals.length > 0 ? parsed.goals : DEFAULT_GOALS,
-      notifications: {
-        newLessons: parsed.notifications?.newLessons ?? true,
-        fatwaUpdates: parsed.notifications?.fatwaUpdates ?? true,
-        khutbahReminders: parsed.notifications?.khutbahReminders ?? true,
-      },
-    };
-  } catch {
-    return { ...DEFAULT_USER_DATA };
-  }
+  if (memoryUserData) return memoryUserData;
+  if (loadPromise) return loadPromise;
+
+  loadPromise = (async () => {
+    try {
+      const raw = await AsyncStorage.getItem(USER_DATA_KEY);
+      if (!raw) {
+        memoryUserData = cloneUserData(DEFAULT_USER_DATA);
+        return memoryUserData;
+      }
+      const parsed = JSON.parse(raw) as Partial<UserDataStore>;
+      memoryUserData = {
+        lessonStates: parsed.lessonStates ?? {},
+        importedAudio: parsed.importedAudio ?? {},
+        downloads: parsed.downloads ?? {},
+        language: parsed.language ?? 'am',
+        theme: parsed.theme ?? 'system',
+        wifiOnly: parsed.wifiOnly ?? true,
+        offlineMode: parsed.offlineMode ?? false,
+        largeText: parsed.largeText ?? false,
+        studentName: parsed.studentName ?? '',
+        dailyGoalMinutes: parsed.dailyGoalMinutes ?? 45,
+        todayStudyMinutes: parsed.todayStudyMinutes ?? 0,
+        goals: Array.isArray(parsed.goals) && parsed.goals.length > 0 ? parsed.goals : DEFAULT_GOALS,
+        notifications: {
+          newLessons: parsed.notifications?.newLessons ?? true,
+          fatwaUpdates: parsed.notifications?.fatwaUpdates ?? true,
+          khutbahReminders: parsed.notifications?.khutbahReminders ?? true,
+        },
+      };
+      return memoryUserData;
+    } catch {
+      memoryUserData = cloneUserData(DEFAULT_USER_DATA);
+      return memoryUserData;
+    } finally {
+      loadPromise = null;
+    }
+  })();
+
+  return loadPromise;
 }
 
 export async function saveUserData(data: UserDataStore): Promise<void> {
+  memoryUserData = data;
+  if (persistTimer) {
+    clearTimeout(persistTimer);
+    persistTimer = null;
+  }
   await AsyncStorage.setItem(USER_DATA_KEY, JSON.stringify(data));
+}
+
+function scheduleSaveUserData(data: UserDataStore, delayMs = 600): void {
+  memoryUserData = data;
+  if (persistTimer) clearTimeout(persistTimer);
+  persistTimer = setTimeout(() => {
+    persistTimer = null;
+    AsyncStorage.setItem(USER_DATA_KEY, JSON.stringify(data)).catch(() => {});
+  }, delayMs);
 }
 
 export async function updateLessonState(
   lessonId: string,
-  patch: Partial<LessonUserState>
+  patch: Partial<LessonUserState>,
+  deferDisk = false
 ): Promise<UserDataStore> {
   const store = await loadUserData();
   const prev = store.lessonStates[lessonId] ?? { ...DEFAULT_LESSON_STATE };
-  store.lessonStates[lessonId] = {
-    ...prev,
-    ...patch,
-    updatedAt: new Date().toISOString(),
+  const next: UserDataStore = {
+    ...store,
+    lessonStates: {
+      ...store.lessonStates,
+      [lessonId]: {
+        ...prev,
+        ...patch,
+        updatedAt: new Date().toISOString(),
+      },
+    },
   };
-  await saveUserData(store);
-  return store;
+  if (deferDisk) {
+    scheduleSaveUserData(next);
+  } else {
+    await saveUserData(next);
+  }
+  return next;
 }
 
 export async function setImportedAudio(
@@ -99,13 +153,15 @@ export async function setImportedAudio(
   audio: ImportedAudio | null
 ): Promise<UserDataStore> {
   const store = await loadUserData();
+  const nextImported = { ...store.importedAudio };
   if (audio) {
-    store.importedAudio[lessonId] = audio;
+    nextImported[lessonId] = audio;
   } else {
-    delete store.importedAudio[lessonId];
+    delete nextImported[lessonId];
   }
-  await saveUserData(store);
-  return store;
+  const next: UserDataStore = { ...store, importedAudio: nextImported };
+  await saveUserData(next);
+  return next;
 }
 
 export async function setDownloadedFileRecord(
@@ -113,34 +169,36 @@ export async function setDownloadedFileRecord(
   record: DownloadedLessonFile | null
 ): Promise<UserDataStore> {
   const store = await loadUserData();
+  const nextDownloads = { ...store.downloads };
   if (record) {
-    store.downloads[lessonId] = record;
+    nextDownloads[lessonId] = record;
   } else {
-    delete store.downloads[lessonId];
+    delete nextDownloads[lessonId];
   }
-  await saveUserData(store);
-  return store;
+  const next: UserDataStore = { ...store, downloads: nextDownloads };
+  await saveUserData(next);
+  return next;
 }
 
 export async function setLanguagePreference(language: LanguageCode): Promise<UserDataStore> {
   const store = await loadUserData();
-  store.language = language;
-  await saveUserData(store);
-  return store;
+  const next: UserDataStore = { ...store, language };
+  await saveUserData(next);
+  return next;
 }
 
 export async function setThemePreference(theme: ThemePreference): Promise<UserDataStore> {
   const store = await loadUserData();
-  store.theme = theme;
-  await saveUserData(store);
-  return store;
+  const next: UserDataStore = { ...store, theme };
+  await saveUserData(next);
+  return next;
 }
 
 export async function setWifiOnlyPreference(wifiOnly: boolean): Promise<UserDataStore> {
   const store = await loadUserData();
-  store.wifiOnly = wifiOnly;
-  await saveUserData(store);
-  return store;
+  const next: UserDataStore = { ...store, wifiOnly };
+  await saveUserData(next);
+  return next;
 }
 
 export async function updateUserSettings(

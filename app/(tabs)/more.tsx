@@ -333,7 +333,7 @@ export default function MoreScreen() {
             <Text style={[styles.rowLabel, styles.flex1, { color: palette.text }]}>
               {isAm ? 'ስሪት' : isAr ? 'الإصدار' : 'Version'}
             </Text>
-            <Text style={[styles.mutedText, { color: palette.textMuted }]}>v1.0.5</Text>
+            <Text style={[styles.mutedText, { color: palette.textMuted }]}>v1.0.6</Text>
           </View>
           <View style={[styles.listRow, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.border }]}>
             <Text style={[styles.rowLabel, styles.flex1, { color: palette.text }]}>
