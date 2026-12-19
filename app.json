@@ -12,7 +12,7 @@
     },
     "android": {
       "package": "com.salafi.durusapp",
-      "versionCode": 1,
+      "versionCode": 4,
       "permissions": [
         "android.permission.FOREGROUND_SERVICE",
         "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
