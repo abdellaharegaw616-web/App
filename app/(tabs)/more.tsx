@@ -371,7 +371,7 @@ export default function MoreScreen() {
             <Text style={[styles.rowLabel, styles.flex1, { color: palette.text }]}>
               {isAm ? 'ስሪት' : isAr ? 'الإصدار' : 'Version'}
             </Text>
-            <Text style={[styles.mutedText, { color: palette.textMuted }]}>v1.0.7</Text>
+            <Text style={[styles.mutedText, { color: palette.textMuted }]}>v1.0.8</Text>
           </View>
           <View style={[styles.listRow, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.border }]}>
             <Text style={[styles.rowLabel, styles.flex1, { color: palette.text }]}>
@@ -431,6 +431,38 @@ export default function MoreScreen() {
               0945801156
             </Text>
             <Ionicons name="call" size={16} color={palette.primary} />
+          </Pressable>
+
+          <Pressable
+            onPress={() => Linking.openURL('https://t.me/UmmahTechEthiopia')}
+            style={[styles.devContactRow, { borderTopColor: palette.border }]}
+          >
+            <Ionicons name="megaphone-outline" size={18} color={palette.sapphire} />
+            <View style={styles.flex1}>
+              <Text style={[styles.rowLabel, { color: palette.text }]}>
+                {isAm ? '📢 የገንቢው ቻናል (UmmahTech Ethiopia)' : isAr ? '📢 قناة المطور (UmmahTech Ethiopia)' : '📢 Official Channel (UmmahTech Ethiopia)'}
+              </Text>
+              <Text style={[styles.mutedText, { color: palette.sapphire }]}>
+                t.me/UmmahTechEthiopia
+              </Text>
+            </View>
+            <Ionicons name="open-outline" size={16} color={palette.sapphire} />
+          </Pressable>
+
+          <Pressable
+            onPress={() => Linking.openURL('https://t.me/UmmahTech_Community')}
+            style={[styles.devContactRow, { borderTopColor: palette.border }]}
+          >
+            <Ionicons name="chatbubbles-outline" size={18} color={palette.violet} />
+            <View style={styles.flex1}>
+              <Text style={[styles.rowLabel, { color: palette.text }]}>
+                {isAm ? '💬 የማኅበረሰብ ግሩፕ (UmmahTech Community)' : isAr ? '💬 مجموعة المجتمع (UmmahTech Community)' : '💬 Community Group (UmmahTech Community)'}
+              </Text>
+              <Text style={[styles.mutedText, { color: palette.violet }]}>
+                t.me/UmmahTech_Community
+              </Text>
+            </View>
+            <Ionicons name="open-outline" size={16} color={palette.violet} />
           </Pressable>
         </View>
       </ScrollView>

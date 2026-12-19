@@ -6,7 +6,7 @@ export function isRemoteHttpUrl(uri: string | null | undefined): boolean {
 
 export function isNetworkError(err: unknown): boolean {
   const msg = err instanceof Error ? err.message : String(err ?? '');
-  return /network|internet|offline|unable to resolve|failed to connect|unabletodownload|timeout|econn|enotfound|socket/i.test(
+  return /network|internet|offline|unable to resolve|unknownhost|no address|host|dns|failed to connect|connectexception|unabletodownload|failed to cache|failed to download|unreachable|timeout|econn|enotfound|socket|ssl|fetch failed/i.test(
     msg
   );
 }

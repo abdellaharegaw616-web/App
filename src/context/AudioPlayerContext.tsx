@@ -174,6 +174,20 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
     return activeLesson.audioUrl ?? null;
   }, [activeLesson, userData.downloads, userData.importedAudio]);
 
+  // Intercept any raw ExoPlayer network/host errors (never display "Unable to resolve host...")
+  useEffect(() => {
+    if (!status.error) return;
+    const isNet =
+      isNetworkError(status.error) || isRemoteHttpUrl(resolvePlayableUri(activeLessonRef.current));
+    queueMicrotask(() => {
+      setOfflineBlocked(isNet);
+      setPlaybackError(isNet ? t('offlineDownloadAudioBody') : t('errorGeneric'));
+      setIsPreparing(false);
+      setIsSeeking(false);
+      setWantsPlay(false);
+    });
+  }, [status.error, resolvePlayableUri, t]);
+
   const safePause = useCallback(() => {
     try {
       player.pause();
@@ -372,7 +386,8 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
         }
       } catch (err) {
         if (myOp !== opIdRef.current) return;
-        const offlineFail = userDataRef.current.offlineMode || isNetworkError(err);
+        const offlineFail =
+          userDataRef.current.offlineMode || isRemoteHttpUrl(uri) || isNetworkError(err);
         if (offlineFail) {
           setOfflineBlocked(true);
           setPlaybackError(t('offlineDownloadAudioBody'));
@@ -394,8 +409,8 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
             onOpenDownloads: () => router.push('/(tabs)/downloads'),
           });
         } else {
-          const msg = err instanceof Error ? err.message : 'Unable to load audio';
-          setPlaybackError(msg);
+          setOfflineBlocked(false);
+          setPlaybackError(t('errorGeneric'));
         }
         setIsPreparing(false);
         setWantsPlay(false);
@@ -725,8 +740,8 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
           }
         } catch (err) {
           if (myOp === opIdRef.current) {
-            const msg = err instanceof Error ? err.message : 'Unable to seek audio';
-            setPlaybackError(msg);
+            setPlaybackError(isNetworkError(err) ? t('offlineDownloadAudioBody') : t('errorGeneric'));
+            if (isNetworkError(err)) setOfflineBlocked(true);
             setIsSeeking(false);
             setOptimisticTime(null);
           }

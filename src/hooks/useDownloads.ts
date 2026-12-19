@@ -8,9 +8,10 @@ import {
   startLessonDownload,
 } from '../services/downloadService';
 import { DerseLesson, DownloadProgress } from '../types/derse';
+import { isNetworkError } from '../utils/offlineGuard';
 
 export function useDownloads() {
-  const { userData, recordDownload } = useDerse();
+  const { userData, recordDownload, t } = useDerse();
   const [progressMap, setProgressMap] = useState<Record<string, DownloadProgress>>({});
 
   const downloadLesson = useCallback(
@@ -41,12 +42,12 @@ export function useDownloads() {
             writtenBytes: 0,
             totalBytes: 0,
             status: 'error',
-            error: err instanceof Error ? err.message : 'Download failed',
+            error: isNetworkError(err) ? t('offlineDownloadAudioBody') : t('errorGeneric'),
           },
         }));
       }
     },
-    [recordDownload]
+    [recordDownload, t]
   );
 
   const pauseDownload = useCallback(async (lessonId: string) => {
