@@ -118,8 +118,17 @@ export default function HomeScreen() {
       <TopHeaderBar />
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
-        {/* Sheikh Latamo-Style Dark Emerald Greeting Hero */}
-        <View style={[styles.heroCard, CARD_ELEVATION, { backgroundColor: '#08332C' }]}>
+        {/* Layered Jewel-Toned Emerald & Gold Hero Banner */}
+        <View
+          style={[
+            styles.heroCard,
+            CARD_ELEVATION,
+            { backgroundColor: palette.heroBg, borderColor: palette.heroBorder },
+          ]}
+        >
+          <View style={[styles.heroOrbA, { backgroundColor: palette.heroGlowA }]} />
+          <View style={[styles.heroOrbB, { backgroundColor: palette.heroGlowB }]} />
+
           <View style={styles.heroHeaderRow}>
             <View style={styles.heroHeaderText}>
               <Text style={styles.salamText}>
@@ -139,43 +148,45 @@ export default function HomeScreen() {
                   : 'Welcome, Seeker of Knowledge'}
               </Text>
               <MixedText style={styles.heroSubDesc} numberOfLines={2}>
-                {catalog.channelTitle || t('sheikhName')}
+                {t('sheikhName')}
               </MixedText>
             </View>
-            <Image
-              source={require('../../assets/images/sheikh-logo.jpg')}
-              style={styles.heroLogo}
-              resizeMode="cover"
-            />
+            <View style={styles.heroLogoRing}>
+              <Image
+                source={require('../../assets/images/sheikh-logo.jpg')}
+                style={styles.heroLogo}
+                resizeMode="cover"
+              />
+            </View>
           </View>
 
-          {/* 4 Stat Tiles */}
+          {/* 4 Color-Tinted Glass Stat Tiles */}
           <View style={styles.statsRow}>
-            <View style={styles.statBox}>
-              <Text style={styles.statNum}>{totalLessonsCount}</Text>
+            <View style={[styles.statBox, { borderColor: 'rgba(251, 191, 36, 0.35)' }]}>
+              <Text style={[styles.statNum, { color: '#FDE68A' }]}>{totalLessonsCount}</Text>
               <Text style={styles.statLabel}>{t('lessonsCount')}</Text>
             </View>
-            <View style={styles.statBox}>
-              <Text style={styles.statNum}>{catalog.series.length}</Text>
+            <View style={[styles.statBox, { borderColor: 'rgba(45, 212, 191, 0.35)' }]}>
+              <Text style={[styles.statNum, { color: '#5EEAD4' }]}>{catalog.series.length}</Text>
               <Text style={styles.statLabel}>{t('seriesLabel')}</Text>
             </View>
-            <View style={styles.statBox}>
-              <Text style={styles.statNum}>{fatwaCount}</Text>
+            <View style={[styles.statBox, { borderColor: 'rgba(167, 139, 250, 0.35)' }]}>
+              <Text style={[styles.statNum, { color: '#C4B5FD' }]}>{fatwaCount}</Text>
               <Text style={styles.statLabel}>{t('tabFatwa')}</Text>
             </View>
-            <View style={styles.statBox}>
-              <Text style={styles.statNum}>{pdfCount}</Text>
+            <View style={[styles.statBox, { borderColor: 'rgba(96, 165, 250, 0.35)' }]}>
+              <Text style={[styles.statNum, { color: '#93C5FD' }]}>{pdfCount}</Text>
               <Text style={styles.statLabel}>PDF</Text>
             </View>
           </View>
 
-          {/* Gold Start Listening + Dark Offline Button */}
+          {/* Glowing Gold Start Listening + Glass Offline Button */}
           <View style={styles.heroActions}>
             <Pressable
               onPress={() => router.push('/(tabs)/library')}
               style={styles.heroGoldBtn}
             >
-              <Ionicons name="play-circle" size={18} color="#08332C" />
+              <Ionicons name="play-circle" size={18} color="#063B32" />
               <Text style={styles.heroGoldText}>
                 {isAm ? 'ደርስ መከታተል ጀምር' : isAr ? 'ابدأ الاستماع للدروس' : 'Start Listening'}
               </Text>
@@ -193,7 +204,7 @@ export default function HomeScreen() {
           </View>
         </View>
 
-        {/* 3-Card Quick Browse Grid */}
+        {/* Colorful 3-Card Quick Browse Grid */}
         <View style={styles.quickGrid}>
           <Pressable
             onPress={() =>
@@ -205,13 +216,13 @@ export default function HomeScreen() {
               { backgroundColor: palette.surface, borderColor: palette.border },
             ]}
           >
-            <View style={[styles.quickIconBox, { backgroundColor: palette.primarySoft }]}>
-              <Ionicons name="grid-outline" size={20} color={palette.primary} />
+            <View style={[styles.quickIconBox, { backgroundColor: palette.emeraldSoft }]}>
+              <Ionicons name="grid" size={20} color={palette.emerald} />
             </View>
             <Text style={[styles.quickTitle, { color: palette.text }]} numberOfLines={1}>
               {isAm ? 'ምድቦች' : isAr ? 'التصنيفات' : 'Categories'}
             </Text>
-            <Text style={[styles.quickSub, { color: palette.textMuted }]} numberOfLines={1}>
+            <Text style={[styles.quickSub, { color: palette.emerald }]} numberOfLines={1}>
               {isAm ? '8 ዘርፎች' : isAr ? '8 أقسام' : '8 Topics'}
             </Text>
           </Pressable>
@@ -226,13 +237,13 @@ export default function HomeScreen() {
               { backgroundColor: palette.surface, borderColor: palette.border },
             ]}
           >
-            <View style={[styles.quickIconBox, { backgroundColor: palette.primarySoft }]}>
-              <Ionicons name="albums-outline" size={20} color={palette.primary} />
+            <View style={[styles.quickIconBox, { backgroundColor: palette.sapphireSoft }]}>
+              <Ionicons name="albums" size={20} color={palette.sapphire} />
             </View>
             <Text style={[styles.quickTitle, { color: palette.text }]} numberOfLines={1}>
               {t('seriesLabel')}
             </Text>
-            <Text style={[styles.quickSub, { color: palette.textMuted }]} numberOfLines={1}>
+            <Text style={[styles.quickSub, { color: palette.sapphire }]} numberOfLines={1}>
               {catalog.series.length} {isAm ? 'ኪታቦች' : isAr ? 'كتاب' : 'Books'}
             </Text>
           </Pressable>
@@ -247,17 +258,44 @@ export default function HomeScreen() {
               { backgroundColor: palette.surface, borderColor: palette.border },
             ]}
           >
-            <View style={[styles.quickIconBox, { backgroundColor: palette.primarySoft }]}>
-              <Ionicons name="document-text-outline" size={20} color={palette.primary} />
+            <View style={[styles.quickIconBox, { backgroundColor: palette.roseSoft }]}>
+              <Ionicons name="document-text" size={20} color={palette.rose} />
             </View>
             <Text style={[styles.quickTitle, { color: palette.text }]} numberOfLines={1}>
               {isAm ? 'ኪታቦች' : isAr ? 'الكتب PDF' : 'Kitab PDFs'}
             </Text>
-            <Text style={[styles.quickSub, { color: palette.textMuted }]} numberOfLines={1}>
+            <Text style={[styles.quickSub, { color: palette.rose }]} numberOfLines={1}>
               {pdfCount} PDF
             </Text>
           </Pressable>
         </View>
+
+        {/* Continue Listening Card */}
+        {resumeLesson ? (
+          <Pressable
+            onPress={() =>
+              router.push({ pathname: '/lesson/[id]', params: { id: resumeLesson.lesson.id } })
+            }
+            style={[
+              styles.resumeCard,
+              CARD_ELEVATION,
+              { backgroundColor: palette.surface, borderColor: palette.emerald },
+            ]}
+          >
+            <View style={[styles.resumePlayCircle, { backgroundColor: palette.emerald }]}>
+              <Ionicons name="play" size={16} color="#FFFFFF" />
+            </View>
+            <View style={styles.resumeTextWrap}>
+              <Text style={[styles.resumeLabel, { color: palette.emerald }]}>
+                {t('resumeWhereLeft')}
+              </Text>
+              <MixedText weight="bold" style={[styles.resumeTitle, { color: palette.text }]} numberOfLines={1}>
+                {resumeLesson.lesson.title}
+              </MixedText>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={palette.emerald} />
+          </Pressable>
+        ) : null}
 
         {/* Search Bar */}
         <View
@@ -267,7 +305,7 @@ export default function HomeScreen() {
             { backgroundColor: palette.surface, borderColor: palette.border },
           ]}
         >
-          <Ionicons name="search" size={18} color={palette.textMuted} />
+          <Ionicons name="search" size={18} color={palette.primary} />
           <TextInput
             value={query}
             onChangeText={setQuery}
@@ -293,7 +331,7 @@ export default function HomeScreen() {
           <View
             style={[
               styles.syncDot,
-              { backgroundColor: isRefreshing ? '#F59E0B' : palette.success },
+              { backgroundColor: isRefreshing ? palette.gold : palette.success },
             ]}
           />
           <Text style={[styles.syncText, { color: palette.text }]} numberOfLines={1}>
@@ -310,23 +348,31 @@ export default function HomeScreen() {
           <Pressable
             onPress={handleRefresh}
             disabled={isRefreshing}
-            style={[styles.syncBtn, { borderColor: palette.border, backgroundColor: palette.primarySoft }]}
+            style={[
+              styles.syncBtn,
+              { borderColor: palette.border, backgroundColor: palette.cyanSoft },
+            ]}
           >
-            <Ionicons name="sync" size={15} color={palette.primary} />
+            <Ionicons name="sync" size={15} color={palette.cyan} />
           </Pressable>
         </View>
 
-        {/* Student Dashboard Row */}
+        {/* Vibrant Student Dashboard Row */}
         <Pressable
           onPress={() => router.push('/dashboard')}
           style={[
             styles.dashRow,
             CARD_ELEVATION,
-            { backgroundColor: palette.surface, borderColor: palette.border },
+            {
+              backgroundColor: palette.surface,
+              borderColor: palette.border,
+              borderLeftColor: palette.violet,
+              borderLeftWidth: 4,
+            },
           ]}
         >
-          <View style={[styles.dashIcon, { backgroundColor: palette.primarySoft }]}>
-            <Ionicons name="stats-chart" size={18} color={palette.primary} />
+          <View style={[styles.dashIcon, { backgroundColor: palette.violetSoft }]}>
+            <Ionicons name="stats-chart" size={18} color={palette.violet} />
           </View>
           <View style={styles.dashBody}>
             <Text style={[styles.dashTitle, { color: palette.text }]}>
@@ -344,7 +390,7 @@ export default function HomeScreen() {
                 : 'Study minutes, streaks & daily goals'}
             </Text>
           </View>
-          <Ionicons name="chevron-forward" size={18} color={palette.textMuted} />
+          <Ionicons name="chevron-forward" size={18} color={palette.violet} />
         </Pressable>
 
         {/* Daily Hadith / Knowledge Card */}
@@ -353,8 +399,8 @@ export default function HomeScreen() {
             styles.hadithCard,
             CARD_ELEVATION,
             {
-              backgroundColor: isDark ? '#132420' : '#FEFCE8',
-              borderColor: isDark ? '#244A42' : '#FDE68A',
+              backgroundColor: isDark ? '#17201B' : '#FFFBEB',
+              borderColor: isDark ? '#42381A' : '#FCD34D',
             },
           ]}
         >
@@ -362,7 +408,7 @@ export default function HomeScreen() {
             <View
               style={[
                 styles.hadithBadge,
-                { backgroundColor: isDark ? 'rgba(245, 158, 11, 0.18)' : '#FEF08A' },
+                { backgroundColor: isDark ? 'rgba(251, 191, 36, 0.2)' : '#FEF08A' },
               ]}
             >
               <Text
@@ -371,7 +417,6 @@ export default function HomeScreen() {
                   { color: isDark ? '#FDE68A' : '#854D0E' },
                 ]}
               >
-                ✨{' '}
                 {isAm
                   ? 'የዕለቱ የዒልም መልዕክት'
                   : isAr
@@ -379,52 +424,35 @@ export default function HomeScreen() {
                   : 'Daily Knowledge Hadith'}
               </Text>
             </View>
-            <Pressable onPress={() => setHadithIdx((i) => i + 1)}>
-              <Text style={[styles.hadithNext, { color: isDark ? '#FDE68A' : '#92400E' }]}>
+            <Pressable
+              onPress={() => setHadithIdx((i) => i + 1)}
+              style={[styles.nextPill, { backgroundColor: palette.primarySoft }]}
+            >
+              <Text style={[styles.hadithNext, { color: palette.primary }]}>
                 {isAm ? 'ቀጣይ ›' : isAr ? 'التالي ›' : 'Next ›'}
               </Text>
             </Pressable>
           </View>
 
-          <Text style={[styles.hadithArabic, { color: isDark ? '#FDE68A' : '#08332C' }]}>
+          <Text style={[styles.hadithArabic, { color: isDark ? '#FDE68A' : '#063B32' }]}>
             {currentHadith.arabic}
           </Text>
-          <Text style={[styles.hadithTrans, { color: isDark ? '#D1FAE5' : '#475569' }]}>
+          <Text style={[styles.hadithTrans, { color: isDark ? '#D1FAE5' : '#334155' }]}>
             {isAm ? currentHadith.am : isAr ? currentHadith.ar : currentHadith.en}
           </Text>
         </View>
 
-        {/* Continue Listening */}
-        {resumeLesson ? (
-          <Pressable
-            onPress={() =>
-              router.push({ pathname: '/lesson/[id]', params: { id: resumeLesson.lesson.id } })
-            }
-            style={[
-              styles.resumeCard,
-              CARD_ELEVATION,
-              { backgroundColor: palette.surface, borderColor: palette.primary },
-            ]}
-          >
-            <View style={[styles.resumePlayCircle, { backgroundColor: palette.primary }]}>
-              <Ionicons name="play" size={16} color="#FFFFFF" />
-            </View>
-            <View style={styles.resumeTextWrap}>
-              <Text style={[styles.resumeLabel, { color: palette.primary }]}>
-                {t('resumeWhereLeft')}
-              </Text>
-              <MixedText weight="bold" style={[styles.resumeTitle, { color: palette.text }]} numberOfLines={1}>
-                {resumeLesson.lesson.title}
-              </MixedText>
-            </View>
-            <Ionicons name="chevron-forward" size={18} color={palette.primary} />
-          </Pressable>
-        ) : null}
-
         {/* Featured Series */}
-        <Text style={[styles.sectionTitle, { color: palette.text }]}>
-          {t('featuredSeries')}
-        </Text>
+        <View style={styles.sectionHeaderRow}>
+          <Text style={[styles.sectionTitle, { color: palette.text }]}>
+            {t('featuredSeries')}
+          </Text>
+          <Pressable onPress={() => router.push('/(tabs)/library')}>
+            <Text style={[styles.seeAllText, { color: palette.primary }]}>
+              {isAm ? 'ሁሉንም ›' : isAr ? 'الكل ›' : 'See all ›'}
+            </Text>
+          </Pressable>
+        </View>
 
         {filteredSeries.length === 0 ? (
           <EmptyView
@@ -451,43 +479,73 @@ export default function HomeScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  scrollContent: { padding: 16, gap: 12, paddingBottom: 32 },
-  heroCard: { borderRadius: 22, padding: 16, gap: 12 },
+  scrollContent: { padding: 14, gap: 12, paddingBottom: 34 },
+  heroCard: {
+    borderRadius: 24,
+    borderWidth: 1,
+    padding: 16,
+    gap: 12,
+    overflow: 'hidden',
+    position: 'relative',
+  },
+  heroOrbA: {
+    position: 'absolute',
+    width: 180,
+    height: 180,
+    borderRadius: 90,
+    top: -70,
+    right: -40,
+  },
+  heroOrbB: {
+    position: 'absolute',
+    width: 140,
+    height: 140,
+    borderRadius: 70,
+    bottom: -60,
+    left: -30,
+  },
   heroHeaderRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   heroHeaderText: { flex: 1, gap: 4 },
-  salamText: { color: '#FDE68A', fontFamily: FONT_FAMILY.bold, fontSize: 12 },
-  welcomeTitle: { color: '#FFFFFF', fontFamily: FONT_FAMILY.bold, fontSize: 18, lineHeight: 24 },
+  salamText: { color: '#FDE68A', fontFamily: FONT_FAMILY.bold, fontSize: 11.5 },
+  welcomeTitle: { color: '#FFFFFF', fontFamily: FONT_FAMILY.bold, fontSize: 17.5, lineHeight: 24 },
   heroSubDesc: { color: '#A7F3D0', fontSize: 12, lineHeight: 18 },
+  heroLogoRing: {
+    padding: 3,
+    borderRadius: 18,
+    borderWidth: 1.5,
+    borderColor: 'rgba(253, 230, 138, 0.45)',
+  },
   heroLogo: {
     width: 58,
     height: 58,
     borderRadius: 14,
-    borderWidth: 2,
-    borderColor: '#D4AF37',
+    borderWidth: 1.5,
+    borderColor: '#FBBF24',
     backgroundColor: '#FFFFFF',
   },
   statsRow: { flexDirection: 'row', gap: 8 },
   statBox: {
     flex: 1,
-    backgroundColor: 'rgba(255,255,255,0.12)',
-    borderRadius: 12,
+    backgroundColor: 'rgba(255,255,255,0.09)',
+    borderRadius: 13,
+    borderWidth: 1,
     paddingVertical: 10,
     alignItems: 'center',
   },
-  statNum: { color: '#FFFFFF', fontFamily: FONT_FAMILY.bold, fontSize: 17 },
-  statLabel: { color: '#D1FAE5', fontFamily: FONT_FAMILY.regular, fontSize: 11 },
+  statNum: { fontFamily: FONT_FAMILY.bold, fontSize: 17 },
+  statLabel: { color: '#ECFDF5', fontFamily: FONT_FAMILY.medium, fontSize: 10.5 },
   heroActions: { flexDirection: 'row', gap: 10 },
   heroGoldBtn: {
-    flex: 1.3,
+    flex: 1.35,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: '#FDE68A',
-    paddingVertical: 11,
-    borderRadius: 12,
+    backgroundColor: '#FBBF24',
+    paddingVertical: 11.5,
+    borderRadius: 13,
   },
-  heroGoldText: { color: '#08332C', fontFamily: FONT_FAMILY.bold, fontSize: 13 },
+  heroGoldText: { color: '#063B32', fontFamily: FONT_FAMILY.bold, fontSize: 13 },
   heroGhostBtn: {
     flex: 1,
     flexDirection: 'row',
@@ -496,9 +554,9 @@ const styles = StyleSheet.create({
     gap: 6,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.35)',
-    backgroundColor: 'rgba(255,255,255,0.08)',
-    paddingVertical: 11,
-    borderRadius: 12,
+    backgroundColor: 'rgba(255,255,255,0.1)',
+    paddingVertical: 11.5,
+    borderRadius: 13,
   },
   heroGhostText: { color: '#FFFFFF', fontFamily: FONT_FAMILY.bold, fontSize: 12 },
   quickGrid: {
@@ -507,21 +565,22 @@ const styles = StyleSheet.create({
   },
   quickTile: {
     flex: 1,
-    borderRadius: 16,
+    borderRadius: 18,
     borderWidth: 1,
-    padding: 12,
+    paddingVertical: 13,
+    paddingHorizontal: 8,
     alignItems: 'center',
     gap: 6,
   },
   quickIconBox: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
+    width: 42,
+    height: 42,
+    borderRadius: 13,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  quickTitle: { fontFamily: FONT_FAMILY.bold, fontSize: 13 },
-  quickSub: { fontFamily: FONT_FAMILY.regular, fontSize: 11 },
+  quickTitle: { fontFamily: FONT_FAMILY.bold, fontSize: 12.5 },
+  quickSub: { fontFamily: FONT_FAMILY.bold, fontSize: 10.5 },
   searchBox: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -546,15 +605,15 @@ const styles = StyleSheet.create({
   syncBtn: {
     paddingHorizontal: 10,
     paddingVertical: 6,
-    borderRadius: 8,
+    borderRadius: 9,
     borderWidth: 1,
   },
   dashRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: 16,
+    borderRadius: 18,
     borderWidth: 1,
-    padding: 12,
+    padding: 13,
     gap: 12,
   },
   dashIcon: {
@@ -565,33 +624,35 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   dashBody: { flex: 1, gap: 2 },
-  dashTitle: { fontFamily: FONT_FAMILY.bold, fontSize: 14 },
+  dashTitle: { fontFamily: FONT_FAMILY.bold, fontSize: 13.5 },
   dashSub: { fontFamily: FONT_FAMILY.regular, fontSize: 11 },
   hadithCard: {
-    borderRadius: 18,
-    borderWidth: 1,
+    borderRadius: 20,
+    borderWidth: 1.2,
     padding: 16,
     gap: 10,
   },
   hadithTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   hadithBadge: {
-    backgroundColor: '#FEF08A',
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 10,
   },
-  hadithBadgeText: { color: '#854D0E', fontFamily: FONT_FAMILY.bold, fontSize: 11 },
-  hadithNext: { color: '#0F766E', fontFamily: FONT_FAMILY.bold, fontSize: 12 },
+  hadithBadgeText: { fontFamily: FONT_FAMILY.bold, fontSize: 11 },
+  nextPill: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 10,
+  },
+  hadithNext: { fontFamily: FONT_FAMILY.bold, fontSize: 11.5 },
   hadithArabic: {
-    color: '#0B4F44',
     fontFamily: FONT_FAMILY.bold,
     fontSize: 16,
-    lineHeight: 26,
+    lineHeight: 27,
     textAlign: 'center',
     writingDirection: 'rtl',
   },
   hadithTrans: {
-    color: '#374151',
     fontFamily: FONT_FAMILY.regular,
     fontSize: 13,
     lineHeight: 20,
@@ -606,14 +667,21 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   resumePlayCircle: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
   },
   resumeTextWrap: { flex: 1, gap: 2 },
   resumeLabel: { fontFamily: FONT_FAMILY.bold, fontSize: 11 },
   resumeTitle: { fontSize: 14 },
-  sectionTitle: { fontFamily: FONT_FAMILY.bold, fontSize: 17, marginTop: 4 },
+  sectionHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 4,
+  },
+  sectionTitle: { fontFamily: FONT_FAMILY.bold, fontSize: 17 },
+  seeAllText: { fontFamily: FONT_FAMILY.bold, fontSize: 13 },
 });

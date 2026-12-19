@@ -14,12 +14,12 @@ interface TopHeaderBarProps {
 export function TopHeaderBar({ showBack = false, onProfilePress }: TopHeaderBarProps) {
   const insets = useSafeAreaInsets();
   const {
-    catalog,
     userData,
     completedCount,
     lang,
     isDark,
     palette,
+    t,
     setLanguage,
     setTheme,
     updateSettings,
@@ -30,136 +30,145 @@ export function TopHeaderBar({ showBack = false, onProfilePress }: TopHeaderBarP
   return (
     <View
       style={[
-        styles.bar,
+        styles.outer,
         {
           paddingTop: Math.max(insets.top, 8),
           backgroundColor: palette.surface,
-          borderBottomColor: palette.border,
         },
       ]}
     >
-      <View style={styles.left}>
-        {showBack ? (
-          <Pressable
-            onPress={() => router.back()}
-            style={[styles.iconCircle, { backgroundColor: palette.primarySoft }]}
-            accessibilityRole="button"
-          >
-            <Ionicons name="arrow-back" size={18} color={palette.primary} />
-          </Pressable>
-        ) : null}
-
-        <Image
-          source={require('../../../assets/images/sheikh-logo.jpg')}
-          style={[styles.emblem, { borderColor: '#D4AF37' }]}
-          resizeMode="cover"
-        />
-
-        <View style={styles.titleWrap}>
-          <Text style={[styles.title, { color: palette.text }]} numberOfLines={1}>
-            Salafi Durus
-          </Text>
-          <View style={styles.subRow}>
+      <View style={styles.bar}>
+        <View style={styles.left}>
+          {showBack ? (
             <Pressable
-              onPress={() => updateSettings({ offlineMode: !isOffline })}
-              style={[
-                styles.statusPill,
-                {
-                  backgroundColor: isOffline
-                    ? isDark
-                      ? 'rgba(34, 197, 94, 0.18)'
-                      : '#DCFCE7'
-                    : palette.primarySoft,
-                },
-              ]}
+              onPress={() => router.back()}
+              style={[styles.iconCircle, { backgroundColor: palette.primarySoft }]}
               accessibilityRole="button"
             >
-              <View
-                style={[
-                  styles.statusDot,
-                  {
-                    backgroundColor: isOffline
-                      ? isDark
-                        ? '#4ADE80'
-                        : '#16A34A'
-                      : palette.primary,
-                  },
-                ]}
-              />
-              <Text
-                style={[
-                  styles.statusText,
-                  {
-                    color: isOffline
-                      ? isDark
-                        ? '#4ADE80'
-                        : '#15803D'
-                      : palette.primary,
-                  },
-                ]}
-              >
-                {isOffline ? 'Offline' : 'Online'}
-              </Text>
+              <Ionicons name="arrow-back" size={18} color={palette.primary} />
             </Pressable>
-            <Text style={[styles.subtitle, { color: palette.textMuted }]} numberOfLines={1}>
-              {catalog.channelTitle || 'ሸይኽ አቡ ዘር ሐሰን'}
-            </Text>
+          ) : null}
+
+          <View style={[styles.emblemRing, { borderColor: palette.gold }]}>
+            <Image
+              source={require('../../../assets/images/sheikh-logo.jpg')}
+              style={styles.emblem}
+              resizeMode="cover"
+            />
           </View>
+
+          <View style={styles.titleWrap}>
+            <Text style={[styles.title, { color: palette.text }]} numberOfLines={1}>
+              {t('appTitle')}
+            </Text>
+            <View style={styles.subRow}>
+              <Pressable
+                onPress={() => updateSettings({ offlineMode: !isOffline })}
+                style={[
+                  styles.statusPill,
+                  {
+                    backgroundColor: isOffline ? palette.emeraldSoft : palette.sapphireSoft,
+                  },
+                ]}
+                accessibilityRole="button"
+              >
+                <View
+                  style={[
+                    styles.statusDot,
+                    {
+                      backgroundColor: isOffline ? palette.success : palette.sapphire,
+                    },
+                  ]}
+                />
+                <Text
+                  style={[
+                    styles.statusText,
+                    {
+                      color: isOffline ? palette.success : palette.sapphire,
+                    },
+                  ]}
+                >
+                  {isOffline ? 'Offline' : 'Online'}
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+
+        <View style={styles.right}>
+          <Pressable
+            onPress={() => router.push('/dashboard')}
+            style={[styles.streakPill, { backgroundColor: palette.goldSoft }]}
+            accessibilityRole="button"
+          >
+            <Ionicons name="trophy" size={13} color={palette.gold} />
+            <Text style={[styles.streakText, { color: palette.gold }]}>{completedCount}</Text>
+          </Pressable>
+
+          <Pressable
+            onPress={onProfilePress ?? (() => router.push('/dashboard'))}
+            style={[styles.iconCircle, { backgroundColor: palette.violetSoft }]}
+            accessibilityRole="button"
+          >
+            <Ionicons name="person" size={15} color={palette.violet} />
+          </Pressable>
+
+          <Pressable
+            onPress={() => {
+              const next = lang === 'am' ? 'en' : lang === 'en' ? 'ar' : 'am';
+              setLanguage(next);
+            }}
+            style={[styles.langPill, { backgroundColor: palette.cyanSoft }]}
+            accessibilityRole="button"
+          >
+            <Ionicons name="globe-outline" size={13} color={palette.cyan} />
+            <Text style={[styles.langText, { color: palette.cyan }]}>
+              {lang === 'am' ? 'አማ' : lang === 'en' ? 'EN' : 'عربي'}
+            </Text>
+          </Pressable>
+
+          <Pressable
+            onPress={() => setTheme(isDark ? 'light' : 'dark')}
+            style={[
+              styles.iconCircle,
+              { backgroundColor: isDark ? palette.goldSoft : palette.indigoSoft },
+            ]}
+            accessibilityRole="button"
+          >
+            <Ionicons
+              name={isDark ? 'sunny' : 'moon'}
+              size={15}
+              color={isDark ? palette.gold : palette.indigo}
+            />
+          </Pressable>
         </View>
       </View>
 
-      <View style={styles.right}>
-        <View style={[styles.streakPill, { backgroundColor: palette.primarySoft }]}>
-          <Ionicons name="checkmark-done-circle" size={14} color={palette.primary} />
-          <Text style={[styles.streakText, { color: palette.primary }]}>{completedCount}</Text>
-        </View>
-
-        <Pressable
-          onPress={onProfilePress ?? (() => router.push('/dashboard'))}
-          style={[styles.iconCircle, { backgroundColor: palette.primarySoft }]}
-          accessibilityRole="button"
-        >
-          <Ionicons name="person" size={16} color={palette.primary} />
-        </Pressable>
-
-        <Pressable
-          onPress={() => {
-            const next = lang === 'am' ? 'en' : lang === 'en' ? 'ar' : 'am';
-            setLanguage(next);
-          }}
-          style={[styles.langPill, { backgroundColor: palette.primarySoft }]}
-          accessibilityRole="button"
-        >
-          <Ionicons name="globe-outline" size={14} color={palette.primary} />
-          <Text style={[styles.langText, { color: palette.primary }]}>
-            {lang === 'am' ? 'አማ' : lang === 'en' ? 'EN' : 'عربي'}
-          </Text>
-        </Pressable>
-
-        <Pressable
-          onPress={() => setTheme(isDark ? 'light' : 'dark')}
-          style={[styles.iconCircle, { backgroundColor: palette.surfaceElevated }]}
-          accessibilityRole="button"
-        >
-          <Ionicons
-            name={isDark ? 'sunny' : 'moon'}
-            size={16}
-            color={palette.primary}
-          />
-        </Pressable>
+      {/* Subtle Jewel Accent Divider Bar */}
+      <View style={styles.accentBar}>
+        <View style={[styles.accentSeg, { flex: 2, backgroundColor: palette.primary }]} />
+        <View style={[styles.accentSeg, { flex: 1, backgroundColor: palette.gold }]} />
+        <View style={[styles.accentSeg, { flex: 1.5, backgroundColor: palette.sapphire }]} />
+        <View style={[styles.accentSeg, { flex: 1, backgroundColor: palette.violet }]} />
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  outer: {
+    elevation: 2,
+    shadowColor: '#04523E',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 6,
+  },
   bar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 12,
-    paddingBottom: 10,
-    borderBottomWidth: 1,
+    paddingBottom: 9,
     gap: 8,
   },
   left: {
@@ -168,32 +177,39 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: 8,
   },
+  emblemRing: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    borderWidth: 2,
+    padding: 1,
+    backgroundColor: '#063B32',
+    overflow: 'hidden',
+  },
   emblem: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    borderWidth: 1.5,
-    backgroundColor: '#FFFFFF',
+    width: '100%',
+    height: '100%',
+    borderRadius: 9,
   },
   titleWrap: {
     flex: 1,
   },
   title: {
     fontFamily: FONT_FAMILY.bold,
-    fontSize: 14,
+    fontSize: 13.5,
   },
   subRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    marginTop: 1,
+    marginTop: 2,
   },
   statusPill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
+    paddingHorizontal: 7,
+    paddingVertical: 1.5,
     borderRadius: 8,
   },
   statusDot: {
@@ -203,17 +219,12 @@ const styles = StyleSheet.create({
   },
   statusText: {
     fontFamily: FONT_FAMILY.bold,
-    fontSize: 10,
-  },
-  subtitle: {
-    flex: 1,
-    fontFamily: FONT_FAMILY.regular,
-    fontSize: 11,
+    fontSize: 9.5,
   },
   right: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 5,
   },
   streakPill: {
     flexDirection: 'row',
@@ -225,11 +236,11 @@ const styles = StyleSheet.create({
   },
   streakText: {
     fontFamily: FONT_FAMILY.bold,
-    fontSize: 12,
+    fontSize: 11.5,
   },
   iconCircle: {
-    width: 32,
-    height: 32,
+    width: 31,
+    height: 31,
     borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
@@ -237,13 +248,21 @@ const styles = StyleSheet.create({
   langPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 9,
+    gap: 3,
+    paddingHorizontal: 8,
     paddingVertical: 6,
     borderRadius: 14,
   },
   langText: {
     fontFamily: FONT_FAMILY.bold,
-    fontSize: 12,
+    fontSize: 11,
+  },
+  accentBar: {
+    flexDirection: 'row',
+    height: 2.5,
+    width: '100%',
+  },
+  accentSeg: {
+    height: '100%',
   },
 });

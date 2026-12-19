@@ -2,7 +2,7 @@ import type { LanguageCode } from '../types/derse';
 
 export const STRINGS: Record<LanguageCode, Record<string, string>> = {
   am: {
-    appTitle: 'Salafi Durus App',
+    appTitle: 'ሸይኽ አቡ ዘር ሐሰን',
     sheikhName: 'የሸይኽ አቡ ዘር ሐሰን አል-ኮምቦልቻ ሐፊዘሑ\'ሏህ ትምህርቶች',
     tabHome: 'ቤት',
     tabDerse: 'ደርስ / Derse',
@@ -112,7 +112,7 @@ export const STRINGS: Record<LanguageCode, Record<string, string>> = {
     filterFavorites: 'ተወዳጆች',
   },
   en: {
-    appTitle: 'Salafi Durus App',
+    appTitle: 'Sheikh Abu Zer Hassen',
     sheikhName: 'Sheikh Abu Zer Hassen Al-Kombolcha (Hafizahullah)',
     tabHome: 'Home',
     tabDerse: 'ደርስ / Derse',
@@ -222,7 +222,7 @@ export const STRINGS: Record<LanguageCode, Record<string, string>> = {
     filterFavorites: 'Favorites',
   },
   ar: {
-    appTitle: 'Salafi Durus App',
+    appTitle: 'الشيخ أبو ذر حسن',
     sheikhName: 'دروس الشيخ أبي ذر حسن الكومبولشي حفظه الله',
     tabHome: 'الرئيسية',
     tabDerse: 'الدروس',

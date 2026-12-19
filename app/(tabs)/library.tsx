@@ -15,7 +15,7 @@ import { EmptyView } from '@/src/components/derse/StateViews';
 import { TopHeaderBar } from '@/src/components/derse/TopHeaderBar';
 import { useDerse } from '@/src/context/DerseContext';
 import { useDownloads } from '@/src/hooks/useDownloads';
-import { FONT_FAMILY } from '@/src/theme/durusTheme';
+import { FONT_FAMILY, getCategoryAccent } from '@/src/theme/durusTheme';
 import { DerseLesson, DerseSeries, SeriesCategory } from '@/src/types/derse';
 import { formatBytes, searchAndSortSeries } from '@/src/utils/catalogMerge';
 
@@ -168,12 +168,21 @@ export default function LibraryScreen() {
 
   const renderSeriesRow = ({ item }: { item: DerseSeries }) => {
     const completed = item.lessons.filter((l) => userData.lessonStates[l.id]?.completed).length;
+    const accent = getCategoryAccent(item.category, palette);
     return (
       <Pressable
         onPress={() => router.push({ pathname: '/series/[id]', params: { id: item.id } })}
-        style={[styles.seriesCard, { backgroundColor: palette.surface, borderColor: palette.border }]}
+        style={[
+          styles.seriesCard,
+          {
+            backgroundColor: palette.surface,
+            borderColor: palette.border,
+            borderLeftWidth: 4,
+            borderLeftColor: accent.color,
+          },
+        ]}
       >
-        <View style={[styles.bookCover, { backgroundColor: '#0B4F44' }]}>
+        <View style={[styles.bookCover, { backgroundColor: accent.spine }]}>
           <View style={styles.bookCircle}>
             <Ionicons name="book-outline" size={18} color="#FDE68A" />
           </View>
@@ -188,8 +197,8 @@ export default function LibraryScreen() {
           </MixedText>
           <View style={styles.seriesMetaRow}>
             {item.category ? (
-              <View style={[styles.seriesCatPill, { backgroundColor: palette.primarySoft }]}>
-                <Text style={[styles.seriesCatText, { color: palette.primary }]}>
+              <View style={[styles.seriesCatPill, { backgroundColor: accent.soft }]}>
+                <Text style={[styles.seriesCatText, { color: accent.color }]}>
                   {item.category}
                 </Text>
               </View>
@@ -200,7 +209,7 @@ export default function LibraryScreen() {
           </View>
         </View>
 
-        <Ionicons name="chevron-forward" size={20} color={palette.textMuted} />
+        <Ionicons name="chevron-forward" size={20} color={accent.color} />
       </Pressable>
     );
   };
@@ -248,6 +257,7 @@ export default function LibraryScreen() {
           <View style={styles.grid}>
             {CATEGORY_TILES.map((cat) => {
               const { seriesCount, lessonCount } = countForCategory(cat.key);
+              const accent = getCategoryAccent(cat.key, palette);
               return (
                 <Pressable
                   key={cat.key}
@@ -258,16 +268,21 @@ export default function LibraryScreen() {
                   }}
                   style={[
                     styles.catCard,
-                    { backgroundColor: palette.surface, borderColor: palette.border },
+                    {
+                      backgroundColor: palette.surface,
+                      borderColor: palette.border,
+                      borderTopWidth: 3,
+                      borderTopColor: accent.color,
+                    },
                   ]}
                 >
-                  <View style={[styles.catIconCircle, { backgroundColor: cat.iconBg }]}>
-                    <Ionicons name={cat.icon} size={22} color={cat.iconColor} />
+                  <View style={[styles.catIconCircle, { backgroundColor: accent.soft }]}>
+                    <Ionicons name={cat.icon} size={22} color={accent.color} />
                   </View>
                   <Text style={[styles.catTitle, { color: palette.text }]} numberOfLines={2}>
                     {lang === 'am' ? cat.titleAm : lang === 'ar' ? cat.titleAr : cat.titleEn}
                   </Text>
-                  <Text style={[styles.catCount, { color: palette.textMuted }]}>
+                  <Text style={[styles.catCount, { color: accent.color }]}>
                     {seriesCount} {t('seriesLabel')} • {lessonCount} {t('lessonsCount')}
                   </Text>
                 </Pressable>

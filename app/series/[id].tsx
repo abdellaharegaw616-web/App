@@ -20,7 +20,7 @@ import { TopHeaderBar } from '@/src/components/derse/TopHeaderBar';
 import { useDerse } from '@/src/context/DerseContext';
 import { useDownloads } from '@/src/hooks/useDownloads';
 import { PLAYBACK_SPEEDS, useLessonPlayer } from '@/src/hooks/useLessonPlayer';
-import { CARD_ELEVATION, FONT_FAMILY } from '@/src/theme/durusTheme';
+import { CARD_ELEVATION, FONT_FAMILY, getCategoryAccent } from '@/src/theme/durusTheme';
 import { DerseLesson } from '@/src/types/derse';
 import { formatDuration, sortLessons } from '@/src/utils/catalogMerge';
 
@@ -115,6 +115,11 @@ export default function SeriesDetailScreen() {
     },
     autoPlayTrigger
   );
+  const accent = useMemo(
+    () => getCategoryAccent(series?.category, palette),
+    [series?.category, palette]
+  );
+
   if (isLoading) {
     return <LoadingView message={t('loading')} palette={palette} />;
   }
@@ -220,30 +225,41 @@ export default function SeriesDetailScreen() {
 
         <View style={styles.pillsRow}>
           {series.category ? (
-            <View style={[styles.metaChip, { backgroundColor: palette.surfaceElevated }]}>
-              <Ionicons name="layers-outline" size={13} color={palette.primary} />
-              <Text style={[styles.metaChipText, { color: palette.text }]}>{series.category}</Text>
+            <View style={[styles.metaChip, { backgroundColor: accent.soft }]}>
+              <Ionicons name="layers-outline" size={13} color={accent.color} />
+              <Text style={[styles.metaChipText, { color: accent.color }]}>{series.category}</Text>
             </View>
           ) : null}
 
-          <View style={[styles.metaChip, { backgroundColor: palette.surfaceElevated }]}>
-            <Ionicons name="headset-outline" size={13} color={palette.primary} />
-            <Text style={[styles.metaChipText, { color: palette.text }]}>
+          <View style={[styles.metaChip, { backgroundColor: palette.sapphireSoft }]}>
+            <Ionicons name="headset-outline" size={13} color={palette.sapphire} />
+            <Text style={[styles.metaChipText, { color: palette.sapphire }]}>
               {audioCount} {t('lessonsCount')}
             </Text>
           </View>
 
           {completedCount > 0 ? (
-            <View style={[styles.metaChip, { backgroundColor: palette.primarySoft }]}>
-              <Ionicons name="checkmark-circle-outline" size={13} color={palette.primary} />
-              <Text style={[styles.metaChipText, { color: palette.primary }]}>
+            <View style={[styles.metaChip, { backgroundColor: palette.emeraldSoft }]}>
+              <Ionicons name="checkmark-circle-outline" size={13} color={palette.emerald} />
+              <Text style={[styles.metaChipText, { color: palette.emerald }]}>
                 {completedCount}/{totalCount} ({progressPct}%)
               </Text>
             </View>
           ) : null}
         </View>
 
-        <View style={[styles.progressCard, { backgroundColor: palette.surfaceElevated }]}>
+        <View
+          style={[
+            styles.progressCard,
+            {
+              backgroundColor: palette.surface,
+              borderColor: palette.border,
+              borderWidth: 1,
+              borderLeftWidth: 4,
+              borderLeftColor: accent.color,
+            },
+          ]}
+        >
           <View style={styles.progressTopRow}>
             <View>
               <Text style={[styles.progressHeading, { color: palette.text }]}>
@@ -257,16 +273,16 @@ export default function SeriesDetailScreen() {
                   : 'Continue where you left off'}
               </Text>
             </View>
-            <Text style={[styles.progressPctText, { color: palette.primary }]}>
+            <Text style={[styles.progressPctText, { color: accent.color }]}>
               {progressPct}%
             </Text>
           </View>
 
-          <View style={[styles.progressTrack, { backgroundColor: palette.border }]}>
+          <View style={[styles.progressTrack, { backgroundColor: palette.surfaceElevated }]}>
             <View
               style={[
                 styles.progressFill,
-                { width: `${progressPct}%`, backgroundColor: palette.primary },
+                { width: `${progressPct}%`, backgroundColor: accent.color },
               ]}
             />
           </View>
@@ -282,7 +298,7 @@ export default function SeriesDetailScreen() {
                     router.push({ pathname: '/lesson/[id]', params: { id: resumeTarget.id } });
                   }
                 }}
-                style={[styles.continueBtn, { backgroundColor: palette.primary }]}
+                style={[styles.continueBtn, { backgroundColor: accent.color }]}
               >
                 <Ionicons name="play-circle" size={16} color="#FFFFFF" />
                 <Text style={styles.continueBtnText}>
@@ -321,15 +337,15 @@ export default function SeriesDetailScreen() {
             onPress={handleOpenPdf}
             style={[
               styles.outlineFullBtn,
-              { backgroundColor: palette.surface, borderColor: palette.border },
+              { backgroundColor: palette.goldSoft, borderColor: palette.gold },
             ]}
           >
-            <Ionicons name="document-text-outline" size={17} color={palette.primary} />
+            <Ionicons name="document-text-outline" size={17} color={palette.gold} />
             <Text style={[styles.outlineFullBtnText, { color: palette.text }]}>
               {isAm ? 'ኪታቡን ክፈት' : isAr ? 'افتح الكتاب' : t('openKitab')}
             </Text>
-            <View style={[styles.volBadge, { borderColor: palette.primary }]}>
-              <Text style={[styles.volBadgeText, { color: palette.primary }]}>
+            <View style={[styles.volBadge, { borderColor: palette.gold }]}>
+              <Text style={[styles.volBadgeText, { color: palette.gold }]}>
                 {pdfCount > 0 ? `${pdfCount} PDF` : 'Library'}
               </Text>
             </View>

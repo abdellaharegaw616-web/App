@@ -10,7 +10,7 @@ function sanitizeSegment(segment: string): string {
 
 function inferExtension(url: string): string {
   const clean = url.split('?')[0];
-  const match = clean.match(/\.(mp3|m4a|ogg|opus|wav|aac|mp4)$/i);
+  const match = clean.match(/\.(amr|mp3|m4a|ogg|opus|wav|aac|mp4|pdf)$/i);
   return match ? `.${match[1].toLowerCase()}` : '.mp3';
 }
 

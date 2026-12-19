@@ -52,21 +52,31 @@ export default function DownloadsScreen() {
 
       <ScrollView contentContainerStyle={styles.content}>
         {/* Storage Used Card */}
-        <View style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }]}>
+        <View
+          style={[
+            styles.card,
+            {
+              backgroundColor: palette.surface,
+              borderColor: palette.border,
+              borderLeftWidth: 4,
+              borderLeftColor: palette.gold,
+            },
+          ]}
+        >
           <View style={styles.storageTopRow}>
             <View>
               <Text style={[styles.storageLabel, { color: palette.textMuted }]}>
                 {t('storageUsed')}
               </Text>
               <View style={styles.storageNumRow}>
-                <Text style={[styles.storageBig, { color: palette.primary }]}>{mbText}</Text>
-                <Text style={[styles.storageUnit, { color: palette.primary }]}> MB</Text>
+                <Text style={[styles.storageBig, { color: palette.gold }]}>{mbText}</Text>
+                <Text style={[styles.storageUnit, { color: palette.gold }]}> MB</Text>
               </View>
             </View>
             {downloadEntries.length > 0 ? (
               <Pressable
                 onPress={clearAllDownloads}
-                style={[styles.clearAllBtn, { borderColor: palette.danger }]}
+                style={[styles.clearAllBtn, { borderColor: palette.danger, backgroundColor: palette.roseSoft }]}
               >
                 <Ionicons name="trash-outline" size={14} color={palette.danger} />
                 <Text style={[styles.clearAllText, { color: palette.danger }]}>
@@ -80,7 +90,7 @@ export default function DownloadsScreen() {
               style={[
                 styles.progressFill,
                 {
-                  backgroundColor: palette.primary,
+                  backgroundColor: palette.gold,
                   width: `${Math.min(100, Math.max(4, totalStorageUsedBytes > 0 ? 35 : 4))}%`,
                 },
               ]}

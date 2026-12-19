@@ -58,8 +58,8 @@ jobs:
             -validity 10000 \
             -storepass salafi123456 \
             -keypass salafi123456 \
-            -dname "CN=Salafi Durus App, OU=Durus, O=SalafiDurus, L=Kombolcha, ST=Amhara, C=ET"
-          "$BUILD_TOOLS/zipalign" -f -p 4 "$RAW_APK" dist/salafi-durus-aligned.apk
+            -dname "CN=Sheikh Abu Zer Hassen, OU=Durus, O=AbuZerHassen, L=Kombolcha, ST=Amhara, C=ET"
+          "$BUILD_TOOLS/zipalign" -f -p 4 "$RAW_APK" dist/sheikh-abu-zer-hassen-aligned.apk
           "$BUILD_TOOLS/apksigner" sign \
             --ks /tmp/release.keystore \
             --ks-key-alias salafidurus \
@@ -68,16 +68,16 @@ jobs:
             --v1-signing-enabled true \
             --v2-signing-enabled true \
             --v3-signing-enabled true \
-            --out dist/salafi-durus-app.apk \
-            dist/salafi-durus-aligned.apk
-          "$BUILD_TOOLS/apksigner" verify --verbose dist/salafi-durus-app.apk
-          rm -f dist/salafi-durus-aligned.apk /tmp/release.keystore
+            --out dist/sheikh-abu-zer-hassen.apk \
+            dist/sheikh-abu-zer-hassen-aligned.apk
+          "$BUILD_TOOLS/apksigner" verify --verbose dist/sheikh-abu-zer-hassen.apk
+          rm -f dist/sheikh-abu-zer-hassen-aligned.apk /tmp/release.keystore
 
       - name: Create GitHub Release with APK
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.event.inputs.tag_name || github.ref_name }}
-          name: Salafi Durus App (${{ github.event.inputs.tag_name || github.ref_name }})
+          name: Sheikh Abu Zer Hassen (${{ github.event.inputs.tag_name || github.ref_name }})
           body: |
-            Installable Android APK for **Salafi Durus App** (Sheikh Abu Zer Hassen Al-Kombolcha, hafizahullah).
-          files: dist/salafi-durus-app.apk
+            Installable Android APK for **Sheikh Abu Zer Hassen** (Sheikh Abu Zer Hassen Al-Kombolcha, hafizahullah).
+          files: dist/sheikh-abu-zer-hassen.apk

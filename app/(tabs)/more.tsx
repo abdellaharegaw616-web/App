@@ -312,18 +312,18 @@ export default function MoreScreen() {
 
         {/* Share & About */}
         <Text style={[styles.groupTitle, { color: palette.text }]}>
-          {isAm ? 'ስለ መተግበሪያው' : isAr ? 'عن التطبيق' : 'About Salafi Durus App'}
+          {isAm ? 'ስለ መተግበሪያው' : isAr ? 'عن التطبيق' : `About ${t('appTitle')}`}
         </Text>
         <View style={[styles.card, styles.noPadCard, { backgroundColor: palette.surface, borderColor: palette.border }]}>
           <Pressable
             onPress={() =>
               Share.share({
-                message: `Salafi Durus App — ${t('sheikhName')}`,
+                message: `${t('appTitle')} — ${t('sheikhName')}`,
               })
             }
             style={styles.listRow}
           >
-            <Ionicons name="share-social-outline" size={20} color={palette.primary} />
+            <Ionicons name="share-social-outline" size={20} color={palette.sapphire} />
             <Text style={[styles.rowLabel, styles.flex1, { color: palette.text }]}>
               {isAm ? 'የመተግበሪያውን ሊንክ አጋራ' : isAr ? 'مشاركة التطبيق' : 'Share App Link'}
             </Text>
@@ -333,7 +333,7 @@ export default function MoreScreen() {
             <Text style={[styles.rowLabel, styles.flex1, { color: palette.text }]}>
               {isAm ? 'ስሪት' : isAr ? 'الإصدار' : 'Version'}
             </Text>
-            <Text style={[styles.mutedText, { color: palette.textMuted }]}>v1.0.0</Text>
+            <Text style={[styles.mutedText, { color: palette.textMuted }]}>v1.0.5</Text>
           </View>
           <View style={[styles.listRow, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.border }]}>
             <Text style={[styles.rowLabel, styles.flex1, { color: palette.text }]}>

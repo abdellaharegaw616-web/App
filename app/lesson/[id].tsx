@@ -25,7 +25,7 @@ import {
   SLEEP_TIMER_OPTIONS,
   useLessonPlayer,
 } from '@/src/hooks/useLessonPlayer';
-import { CARD_ELEVATION, FONT_FAMILY } from '@/src/theme/durusTheme';
+import { CARD_ELEVATION, FONT_FAMILY, getCategoryAccent } from '@/src/theme/durusTheme';
 import { formatBytes, formatDuration } from '@/src/utils/catalogMerge';
 
 export default function LessonPlayerScreen() {
@@ -53,6 +53,11 @@ export default function LessonPlayerScreen() {
   const seriesObj = useMemo(
     () => catalog.series.find((s) => s.id === seriesId) ?? null,
     [catalog.series, seriesId]
+  );
+
+  const accent = useMemo(
+    () => getCategoryAccent(seriesObj?.category, palette),
+    [seriesObj?.category, palette]
   );
 
   const audioLessons = useMemo(
@@ -91,6 +96,10 @@ export default function LessonPlayerScreen() {
     playableUri,
     isPlaying,
     isBuffering,
+    isPreparing,
+    cacheProgress,
+    playbackError,
+    isExactDuration,
     currentTime,
     duration,
     speed,
@@ -101,6 +110,7 @@ export default function LessonPlayerScreen() {
     skipBy,
     setPlaybackSpeed,
     setSleepMinutes,
+    retryLoad,
   } = useLessonPlayer(
     lesson,
     () => {
@@ -200,7 +210,7 @@ export default function LessonPlayerScreen() {
       : 0;
   const knownDuration = duration > 0 ? duration : lesson.durationSec ?? 0;
   const effectiveDuration = knownDuration > 0 ? knownDuration : estimatedDuration;
-  const isEstimatedDuration = knownDuration <= 0 && estimatedDuration > 0;
+  const isEstimatedDuration = !isExactDuration && knownDuration <= 0 && estimatedDuration > 0;
   const progressRatio =
     effectiveDuration > 0 ? Math.min(1, Math.max(0, currentTime / effectiveDuration)) : 0;
   const displayedRatio = scrubRatio ?? progressRatio;
@@ -218,7 +228,7 @@ export default function LessonPlayerScreen() {
       ? '100% ያለ ኢንተርኔት'
       : isAr
       ? 'محفوظ بدون إنترنت'
-      : 'Offline ✓'
+      : 'Offline Ready'
     : imported
     ? t('importedAudioBadge')
     : isAm
@@ -229,8 +239,11 @@ export default function LessonPlayerScreen() {
 
   const trackLabel =
     currentIdx >= 0 && audioLessons.length > 0
-      ? `${currentIdx + 1} of ${audioLessons.length}`
+      ? `${currentIdx + 1} / ${audioLessons.length}`
       : `#${lesson.postId}`;
+
+  const cachePct = Math.round(Math.min(1, Math.max(0, cacheProgress)) * 100);
+  const showCacheBanner = isPreparing && cachePct < 100;
 
   return (
     <View style={[styles.container, { backgroundColor: palette.background }]}>
@@ -242,27 +255,51 @@ export default function LessonPlayerScreen() {
         contentContainerStyle={styles.content}
         scrollEnabled={scrubRatio === null}
       >
-        {/* Centered Artwork & Counter Pill */}
-        <View style={styles.artworkWrap}>
-          <View style={[styles.artworkFrame, CARD_ELEVATION]}>
-            <Image
-              source={require('../../assets/images/sheikh-logo.jpg')}
-              style={styles.artworkImg}
-              resizeMode="cover"
-            />
-            <View style={styles.trackPill}>
-              <Text style={styles.trackPillText}>{trackLabel}</Text>
+        {/* Jewel-Toned Artwork Showcase */}
+        <View
+          style={[
+            styles.stageCard,
+            CARD_ELEVATION,
+            {
+              backgroundColor: palette.heroBg,
+              borderColor: palette.heroBorder,
+            },
+          ]}
+        >
+          {/* Decorative Ambient Glow Orbs */}
+          <View style={[styles.glowOrbA, { backgroundColor: palette.heroGlowA }]} />
+          <View style={[styles.glowOrbB, { backgroundColor: palette.heroGlowB }]} />
+
+          {seriesObj?.category ? (
+            <View style={[styles.catBadge, { backgroundColor: 'rgba(255,255,255,0.14)' }]}>
+              <Ionicons name="sparkles" size={11} color="#FDE68A" />
+              <Text style={styles.catBadgeText}>{seriesObj.category}</Text>
+            </View>
+          ) : null}
+
+          <View style={[styles.artworkHalo, { borderColor: 'rgba(253, 230, 138, 0.35)' }]}>
+            <View style={[styles.artworkFrame, { borderColor: '#FBBF24' }]}>
+              <Image
+                source={require('../../assets/images/sheikh-logo.jpg')}
+                style={styles.artworkImg}
+                resizeMode="cover"
+              />
+              <View style={styles.trackPill}>
+                <Text style={styles.trackPillText}>{trackLabel}</Text>
+              </View>
             </View>
           </View>
 
-          {/* Stylized Equalizer Bars */}
+          {/* Vibrant Animated Equalizer Bars */}
           <View style={styles.eqRow}>
             {[
-              { h: isPlaying ? 18 : 10, c: '#10B981' },
-              { h: isPlaying ? 12 : 7, c: '#F59E0B' },
-              { h: isPlaying ? 22 : 12, c: '#3B82F6' },
-              { h: isPlaying ? 14 : 8, c: '#EC4899' },
-              { h: isPlaying ? 19 : 11, c: '#8B5CF6' },
+              { h: isPlaying ? 20 : 9, c: '#34D399' },
+              { h: isPlaying ? 12 : 6, c: '#FBBF24' },
+              { h: isPlaying ? 25 : 13, c: '#60A5FA' },
+              { h: isPlaying ? 16 : 8, c: '#FB7185' },
+              { h: isPlaying ? 22 : 11, c: '#A78BFA' },
+              { h: isPlaying ? 14 : 7, c: '#38BDF8' },
+              { h: isPlaying ? 19 : 9, c: '#34D399' },
             ].map((bar, i) => (
               <View
                 key={i}
@@ -271,31 +308,81 @@ export default function LessonPlayerScreen() {
             ))}
           </View>
 
-          <MixedText weight="bold" style={[styles.title, { color: palette.text }]}>
+          <MixedText weight="bold" style={styles.stageTitle}>
             {lesson.title}
           </MixedText>
-          <Text style={[styles.sheikhText, { color: palette.primary }]} numberOfLines={1}>
+          <Text style={styles.stageSheikh} numberOfLines={1}>
             {t('sheikhName')}
           </Text>
 
-          <View style={styles.metaLine}>
+          <View style={[styles.metaChipRow, { backgroundColor: 'rgba(255,255,255,0.12)' }]}>
             <Ionicons
-              name={downloaded ? 'shield-checkmark' : 'cloud-outline'}
-              size={14}
-              color={downloaded ? '#10B981' : palette.primary}
+              name={downloaded ? 'shield-checkmark' : 'cloud-done-outline'}
+              size={13}
+              color={downloaded ? '#4ADE80' : '#FDE68A'}
             />
-            <Text style={[styles.metaLineText, { color: palette.textMuted }]}>
+            <Text style={styles.metaChipText}>
               {sizeLabel ? `${sizeLabel} • ` : ''}
               {statusBadge}
             </Text>
           </View>
         </View>
 
-        {/* Dual Action Row: Read Kitab + Mark Completed */}
+        {/* Preparing / Caching Progress Banner */}
+        {showCacheBanner ? (
+          <View
+            style={[
+              styles.cacheBanner,
+              { backgroundColor: palette.sapphireSoft, borderColor: palette.sapphire },
+            ]}
+          >
+            <View style={styles.cacheBannerTop}>
+              <Ionicons name="cloud-download" size={16} color={palette.sapphire} />
+              <Text style={[styles.cacheBannerText, { color: palette.sapphire }]}>
+                {isAm
+                  ? `ድምጽ ለትክክለኛ ማሳለፊያ በመጫን ላይ… ${cachePct}%`
+                  : isAr
+                  ? `جارٍ تجهيز الصوت للتقديم الدقيق… ${cachePct}%`
+                  : `Preparing audio for instant seeking… ${cachePct}%`}
+              </Text>
+            </View>
+            <View style={[styles.cacheTrack, { backgroundColor: palette.surface }]}>
+              <View
+                style={[
+                  styles.cacheFill,
+                  { width: `${cachePct}%`, backgroundColor: palette.sapphire },
+                ]}
+              />
+            </View>
+          </View>
+        ) : null}
+
+        {/* Playback Error Banner with Retry */}
+        {playbackError ? (
+          <View
+            style={[
+              styles.errorBanner,
+              { backgroundColor: palette.roseSoft, borderColor: palette.rose },
+            ]}
+          >
+            <Ionicons name="alert-circle" size={18} color={palette.rose} />
+            <Text style={[styles.errorBannerText, { color: palette.rose }]} numberOfLines={2}>
+              {playbackError}
+            </Text>
+            <Pressable
+              onPress={retryLoad}
+              style={[styles.retryBtn, { backgroundColor: palette.rose }]}
+            >
+              <Text style={styles.retryBtnText}>{isAm ? 'ድገም' : isAr ? 'إعادة' : 'Retry'}</Text>
+            </Pressable>
+          </View>
+        ) : null}
+
+        {/* Dual Action Row: Read Kitab + Mark Complete */}
         <View style={styles.dualActionRow}>
           <Pressable
             onPress={handleReadKitab}
-            style={[styles.kitabActionBtn, CARD_ELEVATION, { backgroundColor: palette.primary }]}
+            style={[styles.kitabActionBtn, CARD_ELEVATION, { backgroundColor: accent.color }]}
           >
             <Ionicons name="book" size={16} color="#FFFFFF" />
             <Text style={styles.kitabActionText} numberOfLines={1}>
@@ -314,9 +401,7 @@ export default function LessonPlayerScreen() {
               CARD_ELEVATION,
               {
                 backgroundColor: userState?.completed
-                  ? isDark
-                    ? 'rgba(34, 197, 94, 0.16)'
-                    : '#ECFDF5'
+                  ? palette.emeraldSoft
                   : palette.surface,
                 borderColor: userState?.completed ? palette.success : palette.border,
               },
@@ -345,77 +430,109 @@ export default function LessonPlayerScreen() {
           </Pressable>
         </View>
 
-        {/* Audio Player Controls */}
+        {/* Audio Player Card */}
         {playableUri ? (
-          <View style={styles.playerSection}>
-            {/* Interactive Seek Bar (Tap & Smooth Drag) */}
-            <View
-              pointerEvents="box-only"
-              style={styles.seekTouchArea}
-              onLayout={(e) => setSeekWidth(Math.max(1, e.nativeEvent.layout.width))}
-              onStartShouldSetResponder={() => true}
-              onMoveShouldSetResponder={() => true}
-              onResponderTerminationRequest={() => false}
-              onResponderGrant={(e) => {
-                const ratio = computeRatioFromLocationX(e.nativeEvent.locationX);
-                setScrubRatio(ratio);
-              }}
-              onResponderMove={(e) => {
-                const ratio = computeRatioFromLocationX(e.nativeEvent.locationX);
-                setScrubRatio(ratio);
-              }}
-              onResponderRelease={(e) => {
-                const ratio = computeRatioFromLocationX(e.nativeEvent.locationX);
-                setScrubRatio(null);
-                if (effectiveDuration > 0) {
-                  seekTo(ratio * effectiveDuration);
-                }
-              }}
-              onResponderTerminate={() => {
-                setScrubRatio(null);
-              }}
-            >
-              <View style={[styles.seekTrack, { backgroundColor: palette.surfaceElevated }]}>
+          <View
+            style={[
+              styles.playerCard,
+              CARD_ELEVATION,
+              { backgroundColor: palette.surface, borderColor: palette.border },
+            ]}
+          >
+            {/* Interactive Seek Bar with Floating Time Bubble */}
+            <View style={styles.seekWrap}>
+              {scrubRatio !== null ? (
                 <View
                   style={[
-                    styles.seekFill,
+                    styles.scrubBubble,
                     {
-                      width: `${Math.round(displayedRatio * 100)}%`,
-                      backgroundColor: palette.primary,
+                      backgroundColor: palette.gold,
+                      left: `${Math.min(82, Math.max(2, Math.round(displayedRatio * 100) - 8))}%`,
                     },
                   ]}
-                />
-              </View>
+                >
+                  <Text style={styles.scrubBubbleText}>{formatDuration(displayedTime)}</Text>
+                </View>
+              ) : null}
+
               <View
-                pointerEvents="none"
-                style={[
-                  styles.seekThumb,
-                  { left: `${Math.min(95, Math.max(0, Math.round(displayedRatio * 100)))}%` },
-                ]}
-              />
+                pointerEvents="box-only"
+                style={styles.seekTouchArea}
+                onLayout={(e) => setSeekWidth(Math.max(1, e.nativeEvent.layout.width))}
+                onStartShouldSetResponder={() => true}
+                onMoveShouldSetResponder={() => true}
+                onResponderTerminationRequest={() => false}
+                onResponderGrant={(e) => {
+                  const ratio = computeRatioFromLocationX(e.nativeEvent.locationX);
+                  setScrubRatio(ratio);
+                }}
+                onResponderMove={(e) => {
+                  const ratio = computeRatioFromLocationX(e.nativeEvent.locationX);
+                  setScrubRatio(ratio);
+                }}
+                onResponderRelease={(e) => {
+                  const ratio = computeRatioFromLocationX(e.nativeEvent.locationX);
+                  setScrubRatio(null);
+                  if (effectiveDuration > 0) {
+                    seekTo(ratio * effectiveDuration);
+                  }
+                }}
+                onResponderTerminate={() => {
+                  setScrubRatio(null);
+                }}
+              >
+                <View style={[styles.seekTrack, { backgroundColor: palette.surfaceElevated }]}>
+                  <View
+                    style={[
+                      styles.seekFill,
+                      {
+                        width: `${Math.round(displayedRatio * 1000) / 10}%`,
+                        backgroundColor: palette.primary,
+                      },
+                    ]}
+                  />
+                </View>
+                <View
+                  pointerEvents="none"
+                  style={[
+                    styles.seekThumbGlow,
+                    {
+                      left: `${Math.min(97, Math.max(3, Math.round(displayedRatio * 1000) / 10))}%`,
+                      backgroundColor: isDark
+                        ? 'rgba(251, 191, 36, 0.25)'
+                        : 'rgba(217, 119, 6, 0.22)',
+                    },
+                  ]}
+                >
+                  <View style={[styles.seekThumb, { backgroundColor: palette.gold }]} />
+                </View>
+              </View>
+
+              <View style={styles.timeRow}>
+                <Text style={[styles.timeTextActive, { color: palette.primary }]}>
+                  {formatDuration(displayedTime)}
+                </Text>
+                <Text style={[styles.timeText, { color: palette.textMuted }]}>
+                  {effectiveDuration > 0
+                    ? `${isEstimatedDuration ? '~' : ''}${formatDuration(effectiveDuration)}`
+                    : '--:--'}
+                </Text>
+              </View>
             </View>
 
-            <View style={styles.timeRow}>
-              <Text style={[styles.timeText, { color: palette.textMuted }]}>
-                {formatDuration(displayedTime)}
-              </Text>
-              <Text style={[styles.timeText, { color: palette.textMuted }]}>
-                {effectiveDuration > 0
-                  ? `${isEstimatedDuration ? '~' : ''}${formatDuration(effectiveDuration)}`
-                  : '--:--'}
-              </Text>
-            </View>
-
-            {/* 7-Button Transport Bar */}
+            {/* 7-Button Color-Coded Transport Bar */}
             <View style={styles.transportRow}>
               <Pressable
                 onPress={() => toggleFavorite(lesson.id)}
-                style={styles.sideIconBtn}
+                style={[
+                  styles.sideIconBtn,
+                  { backgroundColor: userState?.favorite ? palette.roseSoft : 'transparent' },
+                ]}
               >
                 <Ionicons
                   name={userState?.favorite ? 'heart' : 'heart-outline'}
-                  size={22}
-                  color={userState?.favorite ? '#EF4444' : palette.textMuted}
+                  size={21}
+                  color={userState?.favorite ? palette.rose : palette.textMuted}
                 />
               </Pressable>
 
@@ -435,29 +552,37 @@ export default function LessonPlayerScreen() {
 
               <Pressable
                 onPress={() => skipBy(-15)}
-                style={[styles.skipPillBtn, CARD_ELEVATION, { backgroundColor: palette.surface, borderColor: palette.border }]}
+                style={[
+                  styles.skipPillBtn,
+                  { backgroundColor: palette.surfaceElevated, borderColor: palette.border },
+                ]}
               >
-                <Ionicons name="play-back" size={18} color={palette.text} />
-                <Text style={[styles.skipLabel, { color: palette.textMuted }]}>-15s</Text>
+                <Ionicons name="play-back" size={16} color={palette.primary} />
+                <Text style={[styles.skipLabel, { color: palette.primary }]}>-15s</Text>
               </Pressable>
 
-              <Pressable
-                onPress={togglePlayPause}
-                style={[styles.playBtn, CARD_ELEVATION, { backgroundColor: palette.primary }]}
-              >
-                {isBuffering ? (
-                  <ActivityIndicator size="small" color="#FFFFFF" />
-                ) : (
-                  <Ionicons name={isPlaying ? 'pause' : 'play'} size={30} color="#FFFFFF" />
-                )}
-              </Pressable>
+              <View style={[styles.playOuterRing, { borderColor: palette.primarySoft }]}>
+                <Pressable
+                  onPress={togglePlayPause}
+                  style={[styles.playBtn, CARD_ELEVATION, { backgroundColor: palette.primary }]}
+                >
+                  {isBuffering ? (
+                    <ActivityIndicator size="small" color="#FFFFFF" />
+                  ) : (
+                    <Ionicons name={isPlaying ? 'pause' : 'play'} size={30} color="#FFFFFF" />
+                  )}
+                </Pressable>
+              </View>
 
               <Pressable
                 onPress={() => skipBy(15)}
-                style={[styles.skipPillBtn, CARD_ELEVATION, { backgroundColor: palette.surface, borderColor: palette.border }]}
+                style={[
+                  styles.skipPillBtn,
+                  { backgroundColor: palette.surfaceElevated, borderColor: palette.border },
+                ]}
               >
-                <Ionicons name="play-forward" size={18} color={palette.text} />
-                <Text style={[styles.skipLabel, { color: palette.textMuted }]}>+15s</Text>
+                <Ionicons name="play-forward" size={16} color={palette.primary} />
+                <Text style={[styles.skipLabel, { color: palette.primary }]}>+15s</Text>
               </Pressable>
 
               <Pressable
@@ -480,9 +605,9 @@ export default function LessonPlayerScreen() {
                     message: `${lesson.title}\n${lesson.audioUrl ?? ''}`,
                   })
                 }
-                style={styles.sideIconBtn}
+                style={[styles.sideIconBtn, { backgroundColor: palette.sapphireSoft }]}
               >
-                <Ionicons name="share-outline" size={21} color={palette.textMuted} />
+                <Ionicons name="share-outline" size={19} color={palette.sapphire} />
               </Pressable>
             </View>
 
@@ -492,12 +617,11 @@ export default function LessonPlayerScreen() {
                 onPress={handleCycleSpeed}
                 style={[
                   styles.settingPill,
-                  CARD_ELEVATION,
-                  { backgroundColor: palette.surface, borderColor: palette.border },
+                  { backgroundColor: palette.sapphireSoft, borderColor: palette.sapphire },
                 ]}
               >
-                <Ionicons name="speedometer-outline" size={18} color={palette.primary} />
-                <Text style={[styles.settingPillText, { color: palette.text }]}>
+                <Ionicons name="speedometer-outline" size={17} color={palette.sapphire} />
+                <Text style={[styles.settingPillText, { color: palette.sapphire }]}>
                   {t('speed')}: {speed}x
                 </Text>
               </Pressable>
@@ -506,12 +630,11 @@ export default function LessonPlayerScreen() {
                 onPress={handleCycleSleep}
                 style={[
                   styles.settingPill,
-                  CARD_ELEVATION,
-                  { backgroundColor: palette.surface, borderColor: palette.border },
+                  { backgroundColor: palette.violetSoft, borderColor: palette.violet },
                 ]}
               >
-                <Ionicons name="moon-outline" size={18} color={palette.primary} />
-                <Text style={[styles.settingPillText, { color: palette.text }]} numberOfLines={1}>
+                <Ionicons name="moon-outline" size={17} color={palette.violet} />
+                <Text style={[styles.settingPillText, { color: palette.violet }]} numberOfLines={1}>
                   {t('sleepTimer')}:{' '}
                   {sleepMinutes === 0
                     ? t('sleepOff')
@@ -526,21 +649,23 @@ export default function LessonPlayerScreen() {
             <View
               style={[
                 styles.autoPlayRow,
-                CARD_ELEVATION,
-                { backgroundColor: palette.surface, borderColor: palette.border },
+                { backgroundColor: palette.surfaceElevated, borderColor: palette.border },
               ]}
             >
-              <Text style={[styles.autoPlayLabel, { color: palette.text }]}>
-                {isAm
-                  ? 'ቀጣዩን በራሱ-ሰር አጫውት'
-                  : isAr
-                  ? 'تشغيل الدرس التالي تلقائياً'
-                  : 'Auto-play next lesson'}
-              </Text>
+              <View style={styles.autoPlayLeft}>
+                <Ionicons name="repeat" size={17} color={palette.emerald} />
+                <Text style={[styles.autoPlayLabel, { color: palette.text }]}>
+                  {isAm
+                    ? 'ቀጣዩን በራሱ-ሰር አጫውት'
+                    : isAr
+                    ? 'تشغيل الدرس التالي تلقائياً'
+                    : 'Auto-play next lesson'}
+                </Text>
+              </View>
               <Switch
                 value={autoPlayNext}
                 onValueChange={setAutoPlayNext}
-                trackColor={{ false: palette.border, true: palette.primary }}
+                trackColor={{ false: palette.border, true: palette.emerald }}
                 thumbColor="#FFFFFF"
               />
             </View>
@@ -551,19 +676,23 @@ export default function LessonPlayerScreen() {
                 onPress={() => toggleBookmark(lesson.id)}
                 style={[
                   styles.settingPill,
-                  CARD_ELEVATION,
                   {
-                    backgroundColor: userState?.bookmarked ? palette.primarySoft : palette.surface,
-                    borderColor: userState?.bookmarked ? palette.primary : palette.border,
+                    backgroundColor: userState?.bookmarked ? palette.goldSoft : palette.surfaceElevated,
+                    borderColor: userState?.bookmarked ? palette.gold : palette.border,
                   },
                 ]}
               >
                 <Ionicons
                   name={userState?.bookmarked ? 'bookmark' : 'bookmark-outline'}
                   size={17}
-                  color={userState?.bookmarked ? palette.primary : palette.textMuted}
+                  color={userState?.bookmarked ? palette.gold : palette.textMuted}
                 />
-                <Text style={[styles.settingPillText, { color: palette.text }]}>
+                <Text
+                  style={[
+                    styles.settingPillText,
+                    { color: userState?.bookmarked ? palette.gold : palette.text },
+                  ]}
+                >
                   {t('bookmark')}
                 </Text>
               </Pressable>
@@ -574,12 +703,11 @@ export default function LessonPlayerScreen() {
                     onPress={() => deleteDownload(lesson.id)}
                     style={[
                       styles.settingPill,
-                      CARD_ELEVATION,
-                      { backgroundColor: palette.surface, borderColor: palette.danger },
+                      { backgroundColor: palette.roseSoft, borderColor: palette.rose },
                     ]}
                   >
-                    <Ionicons name="trash-outline" size={17} color={palette.danger} />
-                    <Text style={[styles.settingPillText, { color: palette.danger }]}>
+                    <Ionicons name="trash-outline" size={17} color={palette.rose} />
+                    <Text style={[styles.settingPillText, { color: palette.rose }]}>
                       {t('deleteDownload')}
                     </Text>
                   </Pressable>
@@ -588,12 +716,11 @@ export default function LessonPlayerScreen() {
                     onPress={() => downloadLesson(seriesId, lesson)}
                     style={[
                       styles.settingPill,
-                      CARD_ELEVATION,
-                      { backgroundColor: palette.surface, borderColor: palette.primary },
+                      { backgroundColor: palette.emeraldSoft, borderColor: palette.emerald },
                     ]}
                   >
-                    <Ionicons name="cloud-download-outline" size={17} color={palette.primary} />
-                    <Text style={[styles.settingPillText, { color: palette.primary }]}>
+                    <Ionicons name="cloud-download-outline" size={17} color={palette.emerald} />
+                    <Text style={[styles.settingPillText, { color: palette.emerald }]}>
                       {progressMap[lesson.id]?.status === 'downloading'
                         ? `${Math.round(progressMap[lesson.id].progress * 100)}%`
                         : isAm
@@ -620,7 +747,13 @@ export default function LessonPlayerScreen() {
             ) : null}
           </View>
         ) : (
-          <View style={[styles.card, CARD_ELEVATION, { backgroundColor: palette.surface, borderColor: palette.border }]}>
+          <View
+            style={[
+              styles.card,
+              CARD_ELEVATION,
+              { backgroundColor: palette.surface, borderColor: palette.border },
+            ]}
+          >
             {lesson.textNotes ? (
               <MixedText style={[styles.notesBody, { color: palette.text }]}>
                 {lesson.textNotes}
@@ -647,7 +780,10 @@ export default function LessonPlayerScreen() {
             { backgroundColor: palette.surface, borderColor: palette.border },
           ]}
         >
-          <Text style={[styles.subLabel, { color: palette.text }]}>{t('notesTitle')}</Text>
+          <View style={styles.notesHeaderRow}>
+            <Ionicons name="create-outline" size={18} color={palette.violet} />
+            <Text style={[styles.subLabel, { color: palette.text }]}>{t('notesTitle')}</Text>
+          </View>
           <TextInput
             value={displayedNote}
             onChangeText={setNoteDraft}
@@ -679,18 +815,56 @@ export default function LessonPlayerScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: { padding: 16, paddingBottom: 40, gap: 14 },
-  artworkWrap: {
+  content: { padding: 14, paddingBottom: 42, gap: 12 },
+  stageCard: {
+    borderRadius: 24,
+    borderWidth: 1,
+    paddingHorizontal: 16,
+    paddingVertical: 18,
     alignItems: 'center',
-    paddingTop: 4,
     gap: 8,
+    overflow: 'hidden',
+    position: 'relative',
+  },
+  glowOrbA: {
+    position: 'absolute',
+    width: 170,
+    height: 170,
+    borderRadius: 85,
+    top: -60,
+    left: -50,
+  },
+  glowOrbB: {
+    position: 'absolute',
+    width: 150,
+    height: 150,
+    borderRadius: 75,
+    bottom: -55,
+    right: -40,
+  },
+  catBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    borderRadius: 12,
+  },
+  catBadgeText: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 11,
+    color: '#FDE68A',
+  },
+  artworkHalo: {
+    padding: 6,
+    borderRadius: 28,
+    borderWidth: 1.5,
   },
   artworkFrame: {
-    width: 172,
-    height: 172,
-    borderRadius: 24,
+    width: 148,
+    height: 148,
+    borderRadius: 22,
     borderWidth: 2,
-    borderColor: '#D4AF37',
     overflow: 'hidden',
     position: 'relative',
     backgroundColor: '#0A4942',
@@ -701,47 +875,104 @@ const styles = StyleSheet.create({
   },
   trackPill: {
     position: 'absolute',
-    top: 10,
+    top: 8,
     alignSelf: 'center',
-    backgroundColor: 'rgba(0, 0, 0, 0.58)',
+    backgroundColor: 'rgba(6, 59, 50, 0.85)',
     paddingHorizontal: 10,
     paddingVertical: 3,
     borderRadius: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(253, 230, 138, 0.5)',
   },
   trackPillText: {
     fontFamily: FONT_FAMILY.bold,
-    fontSize: 11,
-    color: '#FFFFFF',
+    fontSize: 10.5,
+    color: '#FDE68A',
   },
   eqRow: {
     flexDirection: 'row',
     alignItems: 'flex-end',
-    gap: 4,
-    height: 24,
-    marginTop: 4,
+    gap: 5,
+    height: 26,
+    marginTop: 2,
   },
   eqBar: {
-    width: 4,
-    borderRadius: 2,
+    width: 4.5,
+    borderRadius: 3,
   },
-  title: {
-    fontSize: 18,
-    lineHeight: 26,
+  stageTitle: {
+    fontSize: 17,
+    lineHeight: 25,
     textAlign: 'center',
-    paddingHorizontal: 10,
+    color: '#FFFFFF',
+    paddingHorizontal: 6,
   },
-  sheikhText: {
-    fontFamily: FONT_FAMILY.bold,
-    fontSize: 13,
+  stageSheikh: {
+    fontFamily: FONT_FAMILY.medium,
+    fontSize: 12,
+    color: '#A7F3D0',
     textAlign: 'center',
   },
-  metaLine: {
+  metaChipRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    borderRadius: 12,
+    marginTop: 2,
   },
-  metaLineText: {
+  metaChipText: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 11.5,
+    color: '#ECFDF5',
+  },
+  cacheBanner: {
+    borderRadius: 14,
+    borderWidth: 1,
+    padding: 12,
+    gap: 8,
+  },
+  cacheBannerTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  cacheBannerText: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 12,
+    flex: 1,
+  },
+  cacheTrack: {
+    height: 6,
+    borderRadius: 3,
+    overflow: 'hidden',
+  },
+  cacheFill: {
+    height: '100%',
+    borderRadius: 3,
+  },
+  errorBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    padding: 12,
+    borderRadius: 14,
+    borderWidth: 1,
+  },
+  errorBannerText: {
+    flex: 1,
     fontFamily: FONT_FAMILY.medium,
+    fontSize: 12,
+  },
+  retryBtn: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 10,
+  },
+  retryBtnText: {
+    color: '#FFFFFF',
+    fontFamily: FONT_FAMILY.bold,
     fontSize: 12,
   },
   dualActionRow: {
@@ -780,32 +1011,57 @@ const styles = StyleSheet.create({
     fontSize: 12,
     flexShrink: 1,
   },
-  playerSection: {
-    gap: 12,
+  playerCard: {
+    borderRadius: 22,
+    borderWidth: 1,
+    padding: 16,
+    gap: 14,
+  },
+  seekWrap: {
+    position: 'relative',
+    paddingTop: 6,
+  },
+  scrubBubble: {
+    position: 'absolute',
+    top: -18,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 8,
+    zIndex: 10,
+  },
+  scrubBubbleText: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 11,
+    color: '#FFFFFF',
   },
   seekTouchArea: {
-    height: 32,
+    height: 40,
     justifyContent: 'center',
     position: 'relative',
-    marginTop: 4,
   },
   seekTrack: {
-    height: 7,
+    height: 8,
     borderRadius: 4,
     overflow: 'hidden',
   },
   seekFill: {
-    height: 7,
+    height: 8,
     borderRadius: 4,
   },
-  seekThumb: {
+  seekThumbGlow: {
     position: 'absolute',
-    top: 6,
+    top: 4,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    marginLeft: -16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  seekThumb: {
     width: 20,
     height: 20,
     borderRadius: 10,
-    marginLeft: -10,
-    backgroundColor: '#F59E0B',
     borderWidth: 3,
     borderColor: '#FFFFFF',
     elevation: 3,
@@ -813,35 +1069,42 @@ const styles = StyleSheet.create({
   timeRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginTop: -4,
+    marginTop: -2,
   },
-  timeText: { fontFamily: FONT_FAMILY.medium, fontSize: 12 },
+  timeTextActive: { fontFamily: FONT_FAMILY.bold, fontSize: 12.5 },
+  timeText: { fontFamily: FONT_FAMILY.medium, fontSize: 12.5 },
   transportRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 4,
+    paddingVertical: 2,
   },
   sideIconBtn: {
     width: 36,
     height: 36,
+    borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
   },
   skipPillBtn: {
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
     borderRadius: 14,
     borderWidth: 1,
     gap: 1,
   },
   skipLabel: { fontFamily: FONT_FAMILY.bold, fontSize: 10 },
+  playOuterRing: {
+    padding: 5,
+    borderRadius: 38,
+    borderWidth: 3,
+  },
   playBtn: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
+    width: 62,
+    height: 62,
+    borderRadius: 31,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -855,7 +1118,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 7,
-    paddingVertical: 12,
+    paddingVertical: 11,
     paddingHorizontal: 10,
     borderRadius: 14,
     borderWidth: 1,
@@ -874,6 +1137,12 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     borderWidth: 1,
   },
+  autoPlayLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    flex: 1,
+  },
   autoPlayLabel: {
     fontFamily: FONT_FAMILY.bold,
     fontSize: 13,
@@ -884,7 +1153,12 @@ const styles = StyleSheet.create({
     padding: 16,
     gap: 12,
   },
-  subLabel: { fontFamily: FONT_FAMILY.bold, fontSize: 13 },
+  notesHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  subLabel: { fontFamily: FONT_FAMILY.bold, fontSize: 14 },
   outlineBtn: {
     flexDirection: 'row',
     alignItems: 'center',
