@@ -1,7 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
+  AppState,
+  AppStateStatus,
   Image,
   Linking,
   Pressable,
@@ -23,16 +26,98 @@ export function ChannelJoinGate() {
   const { palette, lang, t, setLanguage, updateSettings } = useDerse();
 
   const [hasTappedJoin, setHasTappedJoin] = useState(false);
+  const [waitingReturn, setWaitingReturn] = useState(false);
   const [openFailed, setOpenFailed] = useState(false);
   const [entering, setEntering] = useState(false);
 
+  const pendingAutoEnterRef = useRef(false);
+  const wentBackgroundRef = useRef(false);
+  const enteringRef = useRef(false);
+  const fallbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const enterTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const mountedRef = useRef(true);
+
+  const clearTimers = useCallback(() => {
+    if (fallbackTimerRef.current) {
+      clearTimeout(fallbackTimerRef.current);
+      fallbackTimerRef.current = null;
+    }
+    if (enterTimerRef.current) {
+      clearTimeout(enterTimerRef.current);
+      enterTimerRef.current = null;
+    }
+  }, []);
+
+  const completeAndEnter = useCallback(
+    (delayMs = 550) => {
+      if (enteringRef.current) return;
+      enteringRef.current = true;
+      pendingAutoEnterRef.current = false;
+      wentBackgroundRef.current = false;
+      clearTimers();
+
+      if (mountedRef.current) {
+        setWaitingReturn(false);
+        setEntering(true);
+      }
+
+      enterTimerRef.current = setTimeout(() => {
+        updateSettings({ hasJoinedChannel: true }).catch(() => {
+          enteringRef.current = false;
+          if (mountedRef.current) setEntering(false);
+        });
+      }, delayMs);
+    },
+    [clearTimers, updateSettings]
+  );
+
+  // Automatically unlock and enter the app as soon as the user returns from Telegram
+  useEffect(() => {
+    mountedRef.current = true;
+    const sub = AppState.addEventListener('change', (nextState: AppStateStatus) => {
+      if (!pendingAutoEnterRef.current) return;
+
+      if (nextState === 'background' || nextState === 'inactive') {
+        wentBackgroundRef.current = true;
+        if (fallbackTimerRef.current) {
+          clearTimeout(fallbackTimerRef.current);
+          fallbackTimerRef.current = null;
+        }
+      } else if (nextState === 'active' && wentBackgroundRef.current) {
+        completeAndEnter(450);
+      }
+    });
+
+    return () => {
+      mountedRef.current = false;
+      sub.remove();
+      clearTimers();
+    };
+  }, [completeAndEnter, clearTimers]);
+
   const handleJoinChannel = async () => {
+    if (enteringRef.current) return;
     setHasTappedJoin(true);
+    setWaitingReturn(true);
     setOpenFailed(false);
+    pendingAutoEnterRef.current = true;
+    wentBackgroundRef.current = false;
+    clearTimers();
+
     try {
       await Linking.openURL(OFFICIAL_CHANNEL_URL);
+      // Fallback: if the OS stays in foreground (e.g. web, split-screen, or chooser closed)
+      // automatically unlock smoothly instead of leaving the user stuck.
+      fallbackTimerRef.current = setTimeout(() => {
+        if (pendingAutoEnterRef.current && !wentBackgroundRef.current) {
+          completeAndEnter(400);
+        }
+      }, 3200);
     } catch {
       setOpenFailed(true);
+      fallbackTimerRef.current = setTimeout(() => {
+        completeAndEnter(400);
+      }, 1800);
     }
   };
 
@@ -44,7 +129,8 @@ export function ChannelJoinGate() {
     }
   };
 
-  const handleEnterApp = async () => {
+  const handleManualEnter = () => {
+    if (enteringRef.current) return;
     if (!hasTappedJoin) {
       Alert.alert(t('gateTapFirstTitle'), t('gateTapFirstBody'), [
         {
@@ -57,12 +143,7 @@ export function ChannelJoinGate() {
       ]);
       return;
     }
-    setEntering(true);
-    try {
-      await updateSettings({ hasJoinedChannel: true });
-    } finally {
-      setEntering(false);
-    }
+    completeAndEnter(250);
   };
 
   return (
@@ -180,6 +261,7 @@ export function ChannelJoinGate() {
           {/* Primary Official Channel CTA */}
           <Pressable
             onPress={handleJoinChannel}
+            disabled={entering}
             style={[
               styles.joinPrimaryBtn,
               CARD_ELEVATION,
@@ -188,21 +270,28 @@ export function ChannelJoinGate() {
               },
             ]}
           >
-            <Ionicons
-              name={hasTappedJoin ? 'checkmark-circle' : 'megaphone'}
-              size={20}
-              color="#FFFFFF"
-            />
+            {entering ? (
+              <ActivityIndicator size="small" color="#FFFFFF" />
+            ) : (
+              <Ionicons
+                name={hasTappedJoin ? 'checkmark-circle' : 'megaphone'}
+                size={20}
+                color="#FFFFFF"
+              />
+            )}
             <View style={styles.btnTextCol}>
-              <Text style={styles.joinPrimaryText}>{t('gateJoinChannelBtn')}</Text>
+              <Text style={styles.joinPrimaryText}>
+                {entering ? t('gateWelcomeIn') : t('gateJoinChannelBtn')}
+              </Text>
               <Text style={styles.joinHandle}>t.me/UmmahTechEthiopia</Text>
             </View>
-            <Ionicons name="open-outline" size={18} color="#FFFFFF" />
+            {!entering ? <Ionicons name="open-outline" size={18} color="#FFFFFF" /> : null}
           </Pressable>
 
           {/* Optional Community Group */}
           <Pressable
             onPress={handleJoinGroup}
+            disabled={entering}
             style={[
               styles.groupBtn,
               {
@@ -223,7 +312,7 @@ export function ChannelJoinGate() {
             <Ionicons name="open-outline" size={16} color={palette.violet} />
           </Pressable>
 
-          {/* Polite Status Note */}
+          {/* Polite Live Status Note */}
           <View
             style={[
               styles.hintBox,
@@ -233,18 +322,28 @@ export function ChannelJoinGate() {
               },
             ]}
           >
-            <Ionicons
-              name={hasTappedJoin ? 'heart' : 'information-circle-outline'}
-              size={18}
-              color={hasTappedJoin ? palette.emerald : palette.textMuted}
-            />
+            {entering || waitingReturn ? (
+              <ActivityIndicator size="small" color={palette.emerald} />
+            ) : (
+              <Ionicons
+                name={hasTappedJoin ? 'heart' : 'information-circle-outline'}
+                size={18}
+                color={hasTappedJoin ? palette.emerald : palette.textMuted}
+              />
+            )}
             <Text
               style={[
                 styles.hintText,
                 { color: hasTappedJoin ? palette.text : palette.textMuted },
               ]}
             >
-              {hasTappedJoin ? t('gateReadyHint') : t('gateLockedHint')}
+              {entering
+                ? t('gateWelcomeIn')
+                : waitingReturn
+                ? t('gateRedirectingHint')
+                : hasTappedJoin
+                ? t('gateReadyHint')
+                : t('gateLockedHint')}
             </Text>
           </View>
 
@@ -254,9 +353,9 @@ export function ChannelJoinGate() {
             </Text>
           ) : null}
 
-          {/* Enter App Button (Locked until Step 1 tapped) */}
+          {/* Manual fallback button */}
           <Pressable
-            onPress={handleEnterApp}
+            onPress={handleManualEnter}
             disabled={entering}
             style={[
               styles.enterBtn,
@@ -269,18 +368,22 @@ export function ChannelJoinGate() {
                   },
             ]}
           >
-            <Ionicons
-              name={hasTappedJoin ? 'enter-outline' : 'lock-closed-outline'}
-              size={18}
-              color={hasTappedJoin ? '#FFFFFF' : palette.textMuted}
-            />
+            {entering ? (
+              <ActivityIndicator size="small" color="#FFFFFF" />
+            ) : (
+              <Ionicons
+                name={hasTappedJoin ? 'enter-outline' : 'lock-closed-outline'}
+                size={18}
+                color={hasTappedJoin ? '#FFFFFF' : palette.textMuted}
+              />
+            )}
             <Text
               style={[
                 styles.enterBtnText,
                 { color: hasTappedJoin ? '#FFFFFF' : palette.textMuted },
               ]}
             >
-              {t('gateEnterBtn')}
+              {entering ? t('gateWelcomeIn') : t('gateEnterBtn')}
             </Text>
           </Pressable>
         </View>

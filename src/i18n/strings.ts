@@ -142,6 +142,9 @@ export const STRINGS: Record<LanguageCode, Record<string, string>> = {
     gateTapFirstTitle: 'በትሕትና ቻናሉን መጀመሪያ ይቀላቀሉ',
     gateTapFirstBody:
       'ወደ አፕሊኬሽኑ ከመግባትዎ በፊት እባክዎ የ«ኦፊሴላዊውን ቻናል ይቀላቀሉ» ቁልፍን ተጭነው ቻናላችንን ይቀላቀሉ። ባረከላሁ ፊኩም!',
+    gateRedirectingHint:
+      'ቻናሉን ከተቀላቀሉ በኋላ ወደ አፑ ሲመለሱ በራሱ ወዲያውኑ ይከፈታል።',
+    gateWelcomeIn: 'ጀዛከላሁ ኸይረን! አላህ ይባርክዎ — ወደ አፑ በመግባት ላይ...',
   },
   en: {
     appTitle: 'Sheikh Abu Zer Hassen',
@@ -284,6 +287,9 @@ export const STRINGS: Record<LanguageCode, Record<string, string>> = {
     gateTapFirstTitle: 'Kindly Join First',
     gateTapFirstBody:
       'Please tap "Join Official Channel" first before entering the app. BarakAllahu feekum!',
+    gateRedirectingHint:
+      'Once you return from Telegram, the app will unlock automatically.',
+    gateWelcomeIn: 'JazakAllahu khayran! Entering the app...',
   },
   ar: {
     appTitle: 'الشيخ أبو ذر حسن',
@@ -425,5 +431,8 @@ export const STRINGS: Record<LanguageCode, Record<string, string>> = {
     gateTapFirstTitle: 'نرجو الانضمام أولاً',
     gateTapFirstBody:
       'يرجى الضغط على «انضم إلى القناة الرسمية» أولاً قبل الدخول إلى التطبيق. بارك الله فيكم!',
+    gateRedirectingHint:
+      'بعد عودتكم من تيليجرام سيُفتح التطبيق تلقائياً بإذن الله.',
+    gateWelcomeIn: 'جزاكم الله خيراً! جارٍ الدخول إلى التطبيق...',
   },
 };
