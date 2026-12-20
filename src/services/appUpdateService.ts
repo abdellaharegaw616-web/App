@@ -4,16 +4,43 @@ import { Alert } from 'react-native';
 export type OtaUpdateResult = 'updated' | 'up_to_date' | 'unavailable' | 'error';
 
 let isChecking = false;
+let isUpdateDownloaded = false;
+
+function showMandatoryUpdateAlert(options?: {
+  title?: string;
+  body?: string;
+  applyNowLabel?: string;
+}): void {
+  Alert.alert(
+    options?.title || 'Update Ready',
+    options?.body ||
+      'A new update has been downloaded automatically. Please tap "Update Now" to apply it and continue.',
+    [
+      {
+        text: options?.applyNowLabel || 'Update Now',
+        onPress: () => {
+          Updates.reloadAsync().catch(() => {
+            showMandatoryUpdateAlert(options);
+          });
+        },
+      },
+    ],
+    { cancelable: false }
+  );
+}
 
 export async function checkAndApplyOtaUpdate(options?: {
   silent?: boolean;
   title?: string;
   body?: string;
   applyNowLabel?: string;
-  laterLabel?: string;
 }): Promise<OtaUpdateResult> {
   if (__DEV__ || !Updates.isEnabled) {
     return 'unavailable';
+  }
+  if (isUpdateDownloaded) {
+    showMandatoryUpdateAlert(options);
+    return 'updated';
   }
   if (isChecking) return 'up_to_date';
   isChecking = true;
@@ -29,31 +56,8 @@ export async function checkAndApplyOtaUpdate(options?: {
       return 'up_to_date';
     }
 
-    if (options?.silent === false) {
-      Alert.alert(
-        options.title || 'Update Ready',
-        options.body || 'A new update was downloaded automatically. Restart to apply now?',
-        [
-          { text: options.laterLabel || 'Later', style: 'cancel' },
-          {
-            text: options.applyNowLabel || 'Update Now',
-            onPress: () => {
-              Updates.reloadAsync().catch(() => {});
-            },
-          },
-        ]
-      );
-    } else if (options?.title && options?.body) {
-      Alert.alert(options.title, options.body, [
-        { text: options.laterLabel || 'Later', style: 'cancel' },
-        {
-          text: options.applyNowLabel || 'Update Now',
-          onPress: () => {
-            Updates.reloadAsync().catch(() => {});
-          },
-        },
-      ]);
-    }
+    isUpdateDownloaded = true;
+    showMandatoryUpdateAlert(options);
 
     return 'updated';
   } catch {

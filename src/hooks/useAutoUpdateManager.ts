@@ -12,12 +12,11 @@ export function useAutoUpdateManager(): void {
   const runSilentUpdateCheck = useCallback(async () => {
     if (userData.offlineMode) return;
 
-    // 1. Over-the-air JS/UI update (in-place inside installed APK, no re-download)
+    // 1. Over-the-air JS/UI update (mandatory in-place reload, no cancel button)
     checkAndApplyOtaUpdate({
       title: t('updateReadyTitle'),
       body: t('updateReadyBody'),
-      applyNowLabel: t('retry') === 'Retry' ? 'Update Now' : t('ok'),
-      laterLabel: t('cancel'),
+      applyNowLabel: t('updateNowBtn'),
     }).catch(() => {});
 
     // 2. Background catalog sync (new lessons, audio links, PDFs)

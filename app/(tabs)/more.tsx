@@ -47,8 +47,7 @@ export default function MoreScreen() {
         silent: false,
         title: t('updateReadyTitle'),
         body: t('updateReadyBody'),
-        applyNowLabel: t('retry') === 'Retry' ? 'Update Now' : t('ok'),
-        laterLabel: t('cancel'),
+        applyNowLabel: t('updateNowBtn'),
       });
       if (res === 'updated') setSyncMessage(t('updateApplied'));
       else if (res === 'up_to_date') setSyncMessage(t('updateLatest'));
@@ -371,7 +370,7 @@ export default function MoreScreen() {
             <Text style={[styles.rowLabel, styles.flex1, { color: palette.text }]}>
               {isAm ? 'ስሪት' : isAr ? 'الإصدار' : 'Version'}
             </Text>
-            <Text style={[styles.mutedText, { color: palette.textMuted }]}>v1.0.11</Text>
+            <Text style={[styles.mutedText, { color: palette.textMuted }]}>v1.0.12</Text>
           </View>
           <View style={[styles.listRow, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.border }]}>
             <Text style={[styles.rowLabel, styles.flex1, { color: palette.text }]}>
