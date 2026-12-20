@@ -90,7 +90,11 @@ export async function checkAndApplyOtaUpdate(): Promise<OtaUpdateResult> {
       if (check.isAvailable) {
         const fetched = await Updates.fetchUpdateAsync();
         if (fetched.isNew) {
-          emit({ required: true, kind: 'ota' });
+          // Immediately reload into the latest version automatically — no button or cancel option
+          const reloaded = await applyOtaReload();
+          if (!reloaded) {
+            emit({ required: true, kind: 'ota' });
+          }
           return 'updated';
         }
       }
