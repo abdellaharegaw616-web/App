@@ -43,12 +43,7 @@ export default function MoreScreen() {
     setOtaChecking(true);
     setSyncMessage(t('updateChecking'));
     try {
-      const res = await checkAndApplyOtaUpdate({
-        silent: false,
-        title: t('updateReadyTitle'),
-        body: t('updateReadyBody'),
-        applyNowLabel: t('updateNowBtn'),
-      });
+      const res = await checkAndApplyOtaUpdate();
       if (res === 'updated') setSyncMessage(t('updateApplied'));
       else if (res === 'up_to_date') setSyncMessage(t('updateLatest'));
       else if (res === 'unavailable') setSyncMessage(t('updateUnavailable'));
@@ -370,7 +365,7 @@ export default function MoreScreen() {
             <Text style={[styles.rowLabel, styles.flex1, { color: palette.text }]}>
               {isAm ? 'ስሪት' : isAr ? 'الإصدار' : 'Version'}
             </Text>
-            <Text style={[styles.mutedText, { color: palette.textMuted }]}>v1.0.13</Text>
+            <Text style={[styles.mutedText, { color: palette.textMuted }]}>v1.0.14</Text>
           </View>
           <View style={[styles.listRow, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.border }]}>
             <Text style={[styles.rowLabel, styles.flex1, { color: palette.text }]}>

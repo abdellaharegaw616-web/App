@@ -12,6 +12,7 @@ import { I18nManager, Modal, View } from 'react-native';
 import 'react-native-reanimated';
 
 import { ChannelJoinGate } from '@/src/components/derse/ChannelJoinGate';
+import { ForceUpdateGate } from '@/src/components/derse/ForceUpdateGate';
 import { AudioPlayerProvider, useGlobalAudioPlayer } from '@/src/context/AudioPlayerContext';
 import { DerseProvider, useDerse } from '@/src/context/DerseContext';
 import { useAutoUpdateManager } from '@/src/hooks/useAutoUpdateManager';
@@ -67,7 +68,7 @@ function RootLayoutNav() {
   const { isPlaying, togglePlayPause } = useGlobalAudioPlayer();
   const [previewExpired, setPreviewExpired] = useState(false);
   const pausedForGateRef = useRef(false);
-  useAutoUpdateManager();
+  const mandatoryUpdate = useAutoUpdateManager();
 
   const needsChannelJoin = userDataHydrated && !userData.hasJoinedChannel;
 
@@ -80,17 +81,17 @@ function RootLayoutNav() {
     return () => clearTimeout(timer);
   }, [needsChannelJoin, previewExpired]);
 
-  const showChannelGate = needsChannelJoin && previewExpired;
+  const showChannelGate = !mandatoryUpdate.required && needsChannelJoin && previewExpired;
 
-  // Pause preview playback politely once the mandatory gate appears
+  // Pause preview playback politely once a mandatory gate appears
   useEffect(() => {
-    if (showChannelGate && isPlaying && !pausedForGateRef.current) {
+    if ((mandatoryUpdate.required || showChannelGate) && isPlaying && !pausedForGateRef.current) {
       pausedForGateRef.current = true;
       togglePlayPause();
-    } else if (!showChannelGate) {
+    } else if (!mandatoryUpdate.required && !showChannelGate) {
       pausedForGateRef.current = false;
     }
-  }, [showChannelGate, isPlaying, togglePlayPause]);
+  }, [mandatoryUpdate.required, showChannelGate, isPlaying, togglePlayPause]);
 
   if (!userDataHydrated) {
     return (
@@ -123,10 +124,22 @@ function RootLayoutNav() {
         transparent={false}
         statusBarTranslucent
         onRequestClose={() => {
-          // Non-dismissible: user must join (or confirm already joined) to continue
+          // Non-dismissible: user must open Telegram & join to continue
         }}
       >
         <ChannelJoinGate />
+      </Modal>
+
+      <Modal
+        visible={mandatoryUpdate.required}
+        animationType="fade"
+        transparent={false}
+        statusBarTranslucent
+        onRequestClose={() => {
+          // Non-dismissible: mandatory update cannot be canceled or dismissed
+        }}
+      >
+        <ForceUpdateGate state={mandatoryUpdate} />
       </Modal>
     </>
   );

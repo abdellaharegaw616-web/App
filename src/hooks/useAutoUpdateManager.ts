@@ -1,23 +1,29 @@
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { AppState, AppStateStatus } from 'react-native';
-import { checkAndApplyOtaUpdate } from '../services/appUpdateService';
+import {
+  checkAndApplyOtaUpdate,
+  getMandatoryUpdateState,
+  MandatoryUpdateState,
+  subscribeMandatoryUpdate,
+} from '../services/appUpdateService';
 import { useDerse } from '../context/DerseContext';
 
 const CATALOG_SYNC_COOLDOWN_MS = 10 * 60 * 1000; // 10 minutes
 let lastCatalogSyncAt = 0;
 
-export function useAutoUpdateManager(): void {
-  const { userData, refreshCatalog, t } = useDerse();
+export function useAutoUpdateManager(): MandatoryUpdateState {
+  const { userData, refreshCatalog } = useDerse();
+  const [updateState, setUpdateState] = useState<MandatoryUpdateState>(getMandatoryUpdateState);
 
-  const runSilentUpdateCheck = useCallback(async () => {
+  useEffect(() => {
+    return subscribeMandatoryUpdate(setUpdateState);
+  }, []);
+
+  const runUpdateCheck = useCallback(async () => {
     if (userData.offlineMode) return;
 
-    // 1. Over-the-air JS/UI update (mandatory in-place reload, no cancel button)
-    checkAndApplyOtaUpdate({
-      title: t('updateReadyTitle'),
-      body: t('updateReadyBody'),
-      applyNowLabel: t('updateNowBtn'),
-    }).catch(() => {});
+    // 1. Check EAS OTA update & GitHub latest release immediately (mandatory, no cancel)
+    checkAndApplyOtaUpdate().catch(() => {});
 
     // 2. Background catalog sync (new lessons, audio links, PDFs)
     const now = Date.now();
@@ -25,17 +31,17 @@ export function useAutoUpdateManager(): void {
       lastCatalogSyncAt = now;
       refreshCatalog().catch(() => {});
     }
-  }, [userData.offlineMode, refreshCatalog, t]);
+  }, [userData.offlineMode, refreshCatalog]);
 
   useEffect(() => {
-    // Initial check shortly after launch so startup renders instantly
+    // Check immediately on mount (no 3.5s delay so old versions are caught right away)
     const bootTimer = setTimeout(() => {
-      runSilentUpdateCheck().catch(() => {});
-    }, 3500);
+      runUpdateCheck().catch(() => {});
+    }, 300);
 
     const sub = AppState.addEventListener('change', (nextState: AppStateStatus) => {
       if (nextState === 'active') {
-        runSilentUpdateCheck().catch(() => {});
+        runUpdateCheck().catch(() => {});
       }
     });
 
@@ -43,5 +49,7 @@ export function useAutoUpdateManager(): void {
       clearTimeout(bootTimer);
       sub.remove();
     };
-  }, [runSilentUpdateCheck]);
+  }, [runUpdateCheck]);
+
+  return updateState;
 }

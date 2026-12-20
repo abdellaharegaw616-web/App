@@ -119,6 +119,9 @@ export const STRINGS: Record<LanguageCode, Record<string, string>> = {
     updateReadyTitle: 'አዲስ ዝማኔ ተገኝቷል',
     updateReadyBody: 'አዲስ ዝማኔ በራሱ ወርዷል። መተግበሪያውን ለማዘመንና መጠቀም ለመቀጠል «አሁኑኑ አዘምን» የሚለውን ይጫኑ።',
     updateNowBtn: 'አሁኑኑ አዘምን',
+    forceApkUpdateBody:
+      'አዲስ የአፕሊኬሽኑ ስሪት ተለቋል። መጠቀም ለመቀጠል እባክዎ የቅርብ ጊዜውን APK ያውርዱና ይጫኑ።',
+    downloadLatestApkBtn: 'አዲሱን APK አውርድ',
     updateChecking: 'ዝማኔ በመፈተሽ ላይ...',
     updateLatest: 'መተግበሪያው በቅርብ ጊዜ ስሪት ላይ ነው።',
     updateApplied: 'ዝማኔው ተጭኗል።',
@@ -134,10 +137,10 @@ export const STRINGS: Record<LanguageCode, Record<string, string>> = {
     gateJoinChannelBtn: '📢 ኦፊሴላዊውን ቻናል ይቀላቀሉ',
     gateJoinGroupBtn: '💬 የማኅበረሰብ ግሩፕ ይቀላቀሉ (አማራጭ)',
     gateLockedHint:
-      'አዲስ ከሆኑ «ኦፊሴላዊውን ቻናል ይቀላቀሉ» ይጫኑ — ሲመለሱ በራሱ ይከፈታል። ቀድመው ከተቀላቀሉ ከታች በቀጥታ መግባት ይችላሉ።',
+      'ለመግባት እባክዎ ኦፊሴላዊውን ቴሌግራም ቻናል (@UmmahTechEthiopia) ይክፈቱ። ሲመለሱ መተግበሪያው በራሱ ይከፈታል።',
     gateReadyHint:
       'ጀዛከላሁ ኸይረን! አላህ የዒልም ጉዞዎን ይባርከው። አሁን ወደ ትምህርቶቹ መግባት ይችላሉ።',
-    gateEnterBtn: 'ቀድሜ ተቀላቅያለሁ — ወደ አፑ ግባ',
+    gateEnterBtn: 'ቀድሜ ተቀላቅያለሁ — በቴሌግራም አረጋግጥና ግባ',
     gateFallbackNote:
       'ቴሌግራም በራሱ ካልተከፈተ በቴሌግራም @UmmahTechEthiopia ብለው ይፈልጉ።',
     gateTapFirstTitle: 'በትሕትና ቻናሉን መጀመሪያ ይቀላቀሉ',
@@ -265,6 +268,9 @@ export const STRINGS: Record<LanguageCode, Record<string, string>> = {
     updateReadyTitle: 'Update Ready',
     updateReadyBody: 'A new update has been downloaded automatically. Please tap "Update Now" to apply it and continue.',
     updateNowBtn: 'Update Now',
+    forceApkUpdateBody:
+      'A newer version of this app is required. Please download and install the latest APK to continue.',
+    downloadLatestApkBtn: 'Download Latest APK',
     updateChecking: 'Checking for updates...',
     updateLatest: 'App is up to date.',
     updateApplied: 'Update downloaded and ready.',
@@ -280,10 +286,10 @@ export const STRINGS: Record<LanguageCode, Record<string, string>> = {
     gateJoinChannelBtn: 'Join Official Channel',
     gateJoinGroupBtn: 'Join Community Group (Optional)',
     gateLockedHint:
-      'New here? Tap "Join Official Channel" — the app opens automatically when you return. Already a member? Enter directly below.',
+      'To continue, please open our official Telegram channel (@UmmahTechEthiopia). The app will unlock automatically when you return.',
     gateReadyHint:
       'JazakAllahu khayran! May Allah bless your pursuit of knowledge. You may now enter the app.',
-    gateEnterBtn: 'Already Joined — Enter App',
+    gateEnterBtn: 'Already Joined — Confirm in Telegram',
     gateFallbackNote:
       'If Telegram does not open automatically, please search @UmmahTechEthiopia in Telegram.',
     gateTapFirstTitle: 'Kindly Join First',
@@ -411,6 +417,9 @@ export const STRINGS: Record<LanguageCode, Record<string, string>> = {
     updateReadyTitle: 'يتوفر تحديث جديد',
     updateReadyBody: 'تم تنزيل تحديث جديد تلقائياً. يرجى الضغط على «تحديث الآن» لتطبيقه والمتابعة.',
     updateNowBtn: 'تحديث الآن',
+    forceApkUpdateBody:
+      'يتوفر إصدار أحدث إلزامي من التطبيق. يرجى تنزيل وتثبيت أحدث نسخة APK للمتابعة.',
+    downloadLatestApkBtn: 'تنزيل أحدث APK',
     updateChecking: 'جارٍ التحقق من التحديثات...',
     updateLatest: 'التطبيق محدّث إلى أحدث إصدار.',
     updateUnavailable: 'التحديثات التلقائية تعمل داخل نسخة APK المثبتة.',
@@ -425,10 +434,10 @@ export const STRINGS: Record<LanguageCode, Record<string, string>> = {
     gateJoinChannelBtn: 'انضم إلى القناة الرسمية',
     gateJoinGroupBtn: 'انضم إلى مجموعة المجتمع (اختياري)',
     gateLockedHint:
-      'إن كنت جديداً اضغط «انضم إلى القناة الرسمية» وسيُفتح التطبيق تلقائياً عند عودتك. وإن كنت منضماً مسبقاً يمكنك الدخول مباشرة أدناه.',
+      'للمتابعة يرجى فتح قناتنا الرسمية على تيليجرام (@UmmahTechEthiopia). سيُفتح التطبيق تلقائياً عند عودتك.',
     gateReadyHint:
       'جزاكم الله خيراً! بارك الله في طلبكم للعلم، يمكنكم الآن الدخول إلى التطبيق.',
-    gateEnterBtn: 'منضم مسبقاً — ادخل إلى التطبيق',
+    gateEnterBtn: 'منضم مسبقاً — تأكيد عبر تيليجرام',
     gateFallbackNote:
       'إذا لم يفتح تيليجرام تلقائياً، ابحث عن ‎@UmmahTechEthiopia‎ داخل تيليجرام.',
     gateTapFirstTitle: 'نرجو الانضمام أولاً',

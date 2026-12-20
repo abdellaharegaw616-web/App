@@ -24,7 +24,6 @@ export function ChannelJoinGate() {
   const insets = useSafeAreaInsets();
   const { palette, lang, t, setLanguage, updateSettings } = useDerse();
 
-  const [hasTappedJoin, setHasTappedJoin] = useState(false);
   const [waitingReturn, setWaitingReturn] = useState(false);
   const [openFailed, setOpenFailed] = useState(false);
   const [entering, setEntering] = useState(false);
@@ -32,15 +31,10 @@ export function ChannelJoinGate() {
   const pendingAutoEnterRef = useRef(false);
   const wentBackgroundRef = useRef(false);
   const enteringRef = useRef(false);
-  const fallbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const enterTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const mountedRef = useRef(true);
 
-  const clearTimers = useCallback(() => {
-    if (fallbackTimerRef.current) {
-      clearTimeout(fallbackTimerRef.current);
-      fallbackTimerRef.current = null;
-    }
+  const clearTimer = useCallback(() => {
     if (enterTimerRef.current) {
       clearTimeout(enterTimerRef.current);
       enterTimerRef.current = null;
@@ -48,12 +42,12 @@ export function ChannelJoinGate() {
   }, []);
 
   const completeAndEnter = useCallback(
-    (delayMs = 550) => {
+    (delayMs = 450) => {
       if (enteringRef.current) return;
       enteringRef.current = true;
       pendingAutoEnterRef.current = false;
       wentBackgroundRef.current = false;
-      clearTimers();
+      clearTimer();
 
       if (mountedRef.current) {
         setWaitingReturn(false);
@@ -67,10 +61,10 @@ export function ChannelJoinGate() {
         });
       }, delayMs);
     },
-    [clearTimers, updateSettings]
+    [clearTimer, updateSettings]
   );
 
-  // Automatically unlock and enter the app as soon as the user returns from Telegram
+  // Unlock strictly after the user leaves to Telegram and returns to the app
   useEffect(() => {
     mountedRef.current = true;
     const sub = AppState.addEventListener('change', (nextState: AppStateStatus) => {
@@ -78,10 +72,6 @@ export function ChannelJoinGate() {
 
       if (nextState === 'background' || nextState === 'inactive') {
         wentBackgroundRef.current = true;
-        if (fallbackTimerRef.current) {
-          clearTimeout(fallbackTimerRef.current);
-          fallbackTimerRef.current = null;
-        }
       } else if (nextState === 'active' && wentBackgroundRef.current) {
         completeAndEnter(450);
       }
@@ -90,33 +80,25 @@ export function ChannelJoinGate() {
     return () => {
       mountedRef.current = false;
       sub.remove();
-      clearTimers();
+      clearTimer();
     };
-  }, [completeAndEnter, clearTimers]);
+  }, [completeAndEnter, clearTimer]);
 
-  const handleJoinChannel = async () => {
+  // Both new users and already-joined members open Telegram to confirm @UmmahTechEthiopia
+  // (No instant bypass without actually visiting Telegram.)
+  const openOfficialChannel = async () => {
     if (enteringRef.current) return;
-    setHasTappedJoin(true);
-    setWaitingReturn(true);
     setOpenFailed(false);
+    setWaitingReturn(true);
     pendingAutoEnterRef.current = true;
     wentBackgroundRef.current = false;
-    clearTimers();
 
     try {
       await Linking.openURL(OFFICIAL_CHANNEL_URL);
-      // Fallback: if the OS stays in foreground (e.g. web, split-screen, or chooser closed)
-      // automatically unlock smoothly instead of leaving the user stuck.
-      fallbackTimerRef.current = setTimeout(() => {
-        if (pendingAutoEnterRef.current && !wentBackgroundRef.current) {
-          completeAndEnter(400);
-        }
-      }, 3200);
     } catch {
+      pendingAutoEnterRef.current = false;
+      setWaitingReturn(false);
       setOpenFailed(true);
-      fallbackTimerRef.current = setTimeout(() => {
-        completeAndEnter(400);
-      }, 1800);
     }
   };
 
@@ -126,11 +108,6 @@ export function ChannelJoinGate() {
     } catch {
       setOpenFailed(true);
     }
-  };
-
-  const handleManualEnter = () => {
-    if (enteringRef.current) return;
-    completeAndEnter(250);
   };
 
   return (
@@ -230,41 +207,28 @@ export function ChannelJoinGate() {
           <Text style={[styles.bodyText, { color: palette.text }]}>{t('gateBody')}</Text>
 
           <View style={[styles.stepPill, { backgroundColor: palette.sapphireSoft }]}>
-            <Ionicons
-              name={hasTappedJoin ? 'checkmark-circle' : 'paper-plane'}
-              size={15}
-              color={hasTappedJoin ? palette.success : palette.sapphire}
-            />
-            <Text
-              style={[
-                styles.stepText,
-                { color: hasTappedJoin ? palette.success : palette.sapphire },
-              ]}
-            >
+            <Ionicons name="paper-plane" size={15} color={palette.sapphire} />
+            <Text style={[styles.stepText, { color: palette.sapphire }]}>
               {t('gateStepLabel')}
             </Text>
           </View>
 
           {/* Primary Official Channel CTA */}
           <Pressable
-            onPress={handleJoinChannel}
+            onPress={openOfficialChannel}
             disabled={entering}
             style={[
               styles.joinPrimaryBtn,
               CARD_ELEVATION,
               {
-                backgroundColor: hasTappedJoin ? palette.emerald : '#0284C7',
+                backgroundColor: '#0284C7',
               },
             ]}
           >
             {entering ? (
               <ActivityIndicator size="small" color="#FFFFFF" />
             ) : (
-              <Ionicons
-                name={hasTappedJoin ? 'checkmark-circle' : 'megaphone'}
-                size={20}
-                color="#FFFFFF"
-              />
+              <Ionicons name="megaphone" size={20} color="#FFFFFF" />
             )}
             <View style={styles.btnTextCol}>
               <Text style={styles.joinPrimaryText}>
@@ -299,77 +263,60 @@ export function ChannelJoinGate() {
             <Ionicons name="open-outline" size={16} color={palette.violet} />
           </Pressable>
 
-          {/* Polite Live Status Note */}
+          {/* Live Status Box */}
           <View
             style={[
               styles.hintBox,
               {
-                backgroundColor: hasTappedJoin ? palette.emeraldSoft : palette.surfaceElevated,
-                borderColor: hasTappedJoin ? palette.emerald : palette.border,
+                backgroundColor: waitingReturn || entering ? palette.emeraldSoft : palette.surfaceElevated,
+                borderColor: waitingReturn || entering ? palette.emerald : palette.border,
               },
             ]}
           >
             {entering || waitingReturn ? (
               <ActivityIndicator size="small" color={palette.emerald} />
             ) : (
-              <Ionicons
-                name={hasTappedJoin ? 'heart' : 'information-circle-outline'}
-                size={18}
-                color={hasTappedJoin ? palette.emerald : palette.textMuted}
-              />
+              <Ionicons name="shield-checkmark-outline" size={18} color={palette.textMuted} />
             )}
             <Text
               style={[
                 styles.hintText,
-                { color: hasTappedJoin ? palette.text : palette.textMuted },
+                { color: waitingReturn || entering ? palette.text : palette.textMuted },
               ]}
             >
               {entering
                 ? t('gateWelcomeIn')
                 : waitingReturn
                 ? t('gateRedirectingHint')
-                : hasTappedJoin
-                ? t('gateReadyHint')
                 : t('gateLockedHint')}
             </Text>
           </View>
 
           {openFailed ? (
-            <Text style={[styles.fallbackNote, { color: palette.gold }]}>
+            <Text style={[styles.fallbackNote, { color: palette.rose }]}>
               {t('gateFallbackNote')}
             </Text>
           ) : null}
 
-          {/* Direct Access for Already-Joined Members (and manual backup) */}
+          {/* Already Joined? Also routes through Telegram (no blind bypass) */}
           <Pressable
-            onPress={handleManualEnter}
+            onPress={openOfficialChannel}
             disabled={entering}
             style={[
               styles.enterBtn,
-              hasTappedJoin
-                ? [{ backgroundColor: palette.primary }, CARD_ELEVATION]
-                : {
-                    backgroundColor: palette.emeraldSoft,
-                    borderColor: palette.primary,
-                    borderWidth: 1.5,
-                  },
+              {
+                backgroundColor: palette.emeraldSoft,
+                borderColor: palette.primary,
+                borderWidth: 1.5,
+              },
             ]}
           >
             {entering ? (
-              <ActivityIndicator size="small" color={hasTappedJoin ? '#FFFFFF' : palette.primary} />
+              <ActivityIndicator size="small" color={palette.primary} />
             ) : (
-              <Ionicons
-                name={hasTappedJoin ? 'enter-outline' : 'checkmark-done-circle-outline'}
-                size={19}
-                color={hasTappedJoin ? '#FFFFFF' : palette.primary}
-              />
+              <Ionicons name="checkmark-done-circle-outline" size={19} color={palette.primary} />
             )}
-            <Text
-              style={[
-                styles.enterBtnText,
-                { color: hasTappedJoin ? '#FFFFFF' : palette.primary },
-              ]}
-            >
+            <Text style={[styles.enterBtnText, { color: palette.primary }]}>
               {entering ? t('gateWelcomeIn') : t('gateEnterBtn')}
             </Text>
           </Pressable>
@@ -578,12 +525,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    paddingVertical: 14,
+    paddingVertical: 13,
     borderRadius: 16,
   },
   enterBtnText: {
     fontFamily: FONT_FAMILY.bold,
-    fontSize: 14.5,
+    fontSize: 13.5,
   },
   footerCredit: {
     fontFamily: FONT_FAMILY.medium,
