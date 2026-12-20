@@ -297,29 +297,6 @@ export function ChannelJoinGate() {
               {t('gateFallbackNote')}
             </Text>
           ) : null}
-
-          {/* Already Joined? Also routes through Telegram (no blind bypass) */}
-          <Pressable
-            onPress={openOfficialChannel}
-            disabled={entering}
-            style={[
-              styles.enterBtn,
-              {
-                backgroundColor: palette.emeraldSoft,
-                borderColor: palette.primary,
-                borderWidth: 1.5,
-              },
-            ]}
-          >
-            {entering ? (
-              <ActivityIndicator size="small" color={palette.primary} />
-            ) : (
-              <Ionicons name="checkmark-done-circle-outline" size={19} color={palette.primary} />
-            )}
-            <Text style={[styles.enterBtnText, { color: palette.primary }]}>
-              {entering ? t('gateWelcomeIn') : t('gateEnterBtn')}
-            </Text>
-          </Pressable>
         </View>
 
         <Text style={[styles.footerCredit, { color: palette.textMuted }]}>
@@ -519,18 +496,6 @@ const styles = StyleSheet.create({
     fontFamily: FONT_FAMILY.medium,
     fontSize: 11.5,
     textAlign: 'center',
-  },
-  enterBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    paddingVertical: 13,
-    borderRadius: 16,
-  },
-  enterBtnText: {
-    fontFamily: FONT_FAMILY.bold,
-    fontSize: 13.5,
   },
   footerCredit: {
     fontFamily: FONT_FAMILY.medium,
