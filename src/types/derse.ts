@@ -100,6 +100,7 @@ export interface UserDataStore {
   todayStudyMinutes: number;
   goals: StudyGoal[];
   notifications: NotificationPrefs;
+  hasJoinedChannel?: boolean;
 }
 
 export interface DownloadProgress {

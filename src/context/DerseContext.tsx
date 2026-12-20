@@ -33,6 +33,7 @@ interface DerseContextValue {
   catalog: DerseCatalog;
   userData: UserDataStore;
   isLoading: boolean;
+  userDataHydrated: boolean;
   isRefreshing: boolean;
   lang: LanguageCode;
   isDark: boolean;
@@ -62,7 +63,7 @@ interface DerseContextValue {
     patch: Partial<
       Pick<
         UserDataStore,
-        'largeText' | 'offlineMode' | 'studentName' | 'dailyGoalMinutes' | 'todayStudyMinutes' | 'goals' | 'notifications'
+        'largeText' | 'offlineMode' | 'studentName' | 'dailyGoalMinutes' | 'todayStudyMinutes' | 'goals' | 'notifications' | 'hasJoinedChannel'
       >
     >
   ) => Promise<void>;
@@ -86,6 +87,7 @@ const DEFAULT_USER_DATA: UserDataStore = {
     fatwaUpdates: true,
     khutbahReminders: true,
   },
+  hasJoinedChannel: false,
 };
 
 const DerseContext = createContext<DerseContextValue | null>(null);
@@ -95,6 +97,7 @@ export function DerseProvider({ children }: { children: React.ReactNode }) {
   const [catalog, setCatalog] = useState<DerseCatalog>(getBundledCatalog);
   const [userData, setUserData] = useState<UserDataStore>(DEFAULT_USER_DATA);
   const [isLoading, setIsLoading] = useState(false);
+  const [userDataHydrated, setUserDataHydrated] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   useEffect(() => {
@@ -104,13 +107,17 @@ export function DerseProvider({ children }: { children: React.ReactNode }) {
         const loadedUser = await loadUserData();
         if (active) {
           setUserData(loadedUser);
+          setUserDataHydrated(true);
         }
         const loadedCatalog = await getInitialCatalog();
         if (active && loadedCatalog !== getBundledCatalog()) {
           setCatalog(loadedCatalog);
         }
       } finally {
-        if (active) setIsLoading(false);
+        if (active) {
+          setUserDataHydrated(true);
+          setIsLoading(false);
+        }
       }
     })();
     return () => {
@@ -265,7 +272,7 @@ export function DerseProvider({ children }: { children: React.ReactNode }) {
       patch: Partial<
         Pick<
           UserDataStore,
-          'largeText' | 'offlineMode' | 'studentName' | 'dailyGoalMinutes' | 'todayStudyMinutes' | 'goals' | 'notifications'
+          'largeText' | 'offlineMode' | 'studentName' | 'dailyGoalMinutes' | 'todayStudyMinutes' | 'goals' | 'notifications' | 'hasJoinedChannel'
         >
       >
     ) => {
@@ -280,6 +287,7 @@ export function DerseProvider({ children }: { children: React.ReactNode }) {
       catalog,
       userData,
       isLoading,
+      userDataHydrated,
       isRefreshing,
       lang,
       isDark,
@@ -306,6 +314,7 @@ export function DerseProvider({ children }: { children: React.ReactNode }) {
       catalog,
       userData,
       isLoading,
+      userDataHydrated,
       isRefreshing,
       lang,
       isDark,

@@ -125,6 +125,23 @@ export const STRINGS: Record<LanguageCode, Record<string, string>> = {
     checkForUpdates: 'ዝማኔ ፈትሽ',
     autoUpdateSub: 'አዲስ ማሻሻያ ሲኖር በራሱ ያዘምናል',
     retry: 'ድገም',
+    gateTitle: 'እንኳን በደህና መጡ!',
+    gateSubtitle: 'በቁርኣንና በሱና — በሰለፉ ሷሊሕ ግንዛቤ — ጠቃሚ እውቀት',
+    gateBody:
+      'ውድ ወንድሞቻችንና እህቶቻችን፣ አላህ ጠቃሚ እውቀትና መልካም ሥራን ይወፍቀን። አዳዲስ ዝማኔዎችን፣ ጠቃሚ ኢስላማዊ አፕሊኬሽኖችንና የደርስ ማሳወቂያዎችን ለማግኘት፣ አፕሊኬሽኑን ከመጠቀምዎ በፊት በትሕትና ኦፊሴላዊውን ቴሌግራም ቻናላችንን እንዲቀላቀሉ እንጠይቅዎታለን። ባረከላሁ ፊኩም!',
+    gateStepLabel: 'ደረጃ 1 — ኦፊሴላዊውን ቻናል ይቀላቀሉ',
+    gateJoinChannelBtn: '📢 ኦፊሴላዊውን ቻናል ይቀላቀሉ',
+    gateJoinGroupBtn: '💬 የማኅበረሰብ ግሩፕ ይቀላቀሉ (አማራጭ)',
+    gateLockedHint:
+      'እባክዎ መጀመሪያ «ኦፊሴላዊውን ቻናል ይቀላቀሉ» የሚለውን ተጭነው ቻናሉን ይቀላቀሉ፤ ከዚያም መግቢያው ይከፈታል።',
+    gateReadyHint:
+      'ጀዛከላሁ ኸይረን! አላህ የዒልም ጉዞዎን ይባርከው። አሁን ወደ ትምህርቶቹ መግባት ይችላሉ።',
+    gateEnterBtn: 'ተቀላቅያለሁ — ወደ አፑ ግባ',
+    gateFallbackNote:
+      'ቴሌግራም በራሱ ካልተከፈተ በቴሌግራም @UmmahTechEthiopia ብለው ይፈልጉ።',
+    gateTapFirstTitle: 'በትሕትና ቻናሉን መጀመሪያ ይቀላቀሉ',
+    gateTapFirstBody:
+      'ወደ አፕሊኬሽኑ ከመግባትዎ በፊት እባክዎ የ«ኦፊሴላዊውን ቻናል ይቀላቀሉ» ቁልፍን ተጭነው ቻናላችንን ይቀላቀሉ። ባረከላሁ ፊኩም!',
   },
   en: {
     appTitle: 'Sheikh Abu Zer Hassen',
@@ -250,6 +267,23 @@ export const STRINGS: Record<LanguageCode, Record<string, string>> = {
     checkForUpdates: 'Check for Updates',
     autoUpdateSub: 'Automatically updates without re-downloading APK',
     retry: 'Retry',
+    gateTitle: 'Welcome, Seeker of Knowledge!',
+    gateSubtitle: 'Beneficial knowledge upon the Qur\'an & Sunnah with the understanding of the Salaf',
+    gateBody:
+      'Dear brothers and sisters, may Allah bless us with beneficial knowledge and sincerity. Before entering the app, we kindly invite you to join our official Telegram channel for app updates, new releases, and beneficial Islamic reminders. BarakAllahu feekum!',
+    gateStepLabel: 'Step 1 — Join the Official Channel',
+    gateJoinChannelBtn: 'Join Official Channel',
+    gateJoinGroupBtn: 'Join Community Group (Optional)',
+    gateLockedHint:
+      'Please tap "Join Official Channel" above first to unlock access to the app.',
+    gateReadyHint:
+      'JazakAllahu khayran! May Allah bless your pursuit of knowledge. You may now enter the app.',
+    gateEnterBtn: 'I Have Joined — Enter App',
+    gateFallbackNote:
+      'If Telegram does not open automatically, please search @UmmahTechEthiopia in Telegram.',
+    gateTapFirstTitle: 'Kindly Join First',
+    gateTapFirstBody:
+      'Please tap "Join Official Channel" first before entering the app. BarakAllahu feekum!',
   },
   ar: {
     appTitle: 'الشيخ أبو ذر حسن',
@@ -374,5 +408,22 @@ export const STRINGS: Record<LanguageCode, Record<string, string>> = {
     checkForUpdates: 'التحقق من التحديثات',
     autoUpdateSub: 'يتحدث التطبيق تلقائياً دون إعادة تنزيل APK',
     retry: 'إعادة',
+    gateTitle: 'مرحباً بك يا طالب العلم!',
+    gateSubtitle: 'العلم النافع على الكتاب والسنة بفهم السلف الصالح',
+    gateBody:
+      'إخواننا وأخواتنا الكرام، نسأل الله أن يرزقنا العلم النافع والإخلاص والثبات. قبل الدخول إلى التطبيق، نرجو منكم بلطف الانضمام إلى قناتنا الرسمية على تيليجرام لمتابعة التحديثات والإصدارات الإسلامية النافعة. بارك الله فيكم!',
+    gateStepLabel: 'الخطوة 1 — انضم إلى القناة الرسمية',
+    gateJoinChannelBtn: 'انضم إلى القناة الرسمية',
+    gateJoinGroupBtn: 'انضم إلى مجموعة المجتمع (اختياري)',
+    gateLockedHint:
+      'يرجى الضغط على زر «انضم إلى القناة الرسمية» أعلاه أولاً لفتح الدخول إلى التطبيق.',
+    gateReadyHint:
+      'جزاكم الله خيراً! بارك الله في طلبكم للعلم، يمكنكم الآن الدخول إلى التطبيق.',
+    gateEnterBtn: 'تم الانضمام — ادخل إلى التطبيق',
+    gateFallbackNote:
+      'إذا لم يفتح تيليجرام تلقائياً، ابحث عن ‎@UmmahTechEthiopia‎ داخل تيليجرام.',
+    gateTapFirstTitle: 'نرجو الانضمام أولاً',
+    gateTapFirstBody:
+      'يرجى الضغط على «انضم إلى القناة الرسمية» أولاً قبل الدخول إلى التطبيق. بارك الله فيكم!',
   },
 };

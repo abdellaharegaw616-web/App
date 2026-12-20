@@ -8,9 +8,10 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { I18nManager } from 'react-native';
+import { I18nManager, View } from 'react-native';
 import 'react-native-reanimated';
 
+import { ChannelJoinGate } from '@/src/components/derse/ChannelJoinGate';
 import { AudioPlayerProvider } from '@/src/context/AudioPlayerContext';
 import { DerseProvider, useDerse } from '@/src/context/DerseContext';
 import { useAutoUpdateManager } from '@/src/hooks/useAutoUpdateManager';
@@ -60,8 +61,25 @@ export default function RootLayout() {
 }
 
 function RootLayoutNav() {
-  const { isDark, palette, t } = useDerse();
+  const { isDark, palette, t, userData, userDataHydrated } = useDerse();
   useAutoUpdateManager();
+
+  if (!userDataHydrated) {
+    return (
+      <View style={{ flex: 1, backgroundColor: palette.background }}>
+        <StatusBar style={isDark ? 'light' : 'dark'} />
+      </View>
+    );
+  }
+
+  if (!userData.hasJoinedChannel) {
+    return (
+      <>
+        <StatusBar style={isDark ? 'light' : 'dark'} />
+        <ChannelJoinGate />
+      </>
+    );
+  }
 
   return (
     <>
