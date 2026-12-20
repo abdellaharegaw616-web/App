@@ -2,7 +2,6 @@ import { Ionicons } from '@expo/vector-icons';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   AppState,
   AppStateStatus,
   Image,
@@ -131,18 +130,6 @@ export function ChannelJoinGate() {
 
   const handleManualEnter = () => {
     if (enteringRef.current) return;
-    if (!hasTappedJoin) {
-      Alert.alert(t('gateTapFirstTitle'), t('gateTapFirstBody'), [
-        {
-          text: t('gateJoinChannelBtn'),
-          onPress: () => {
-            handleJoinChannel().catch(() => {});
-          },
-        },
-        { text: t('ok'), style: 'cancel' },
-      ]);
-      return;
-    }
     completeAndEnter(250);
   };
 
@@ -353,7 +340,7 @@ export function ChannelJoinGate() {
             </Text>
           ) : null}
 
-          {/* Manual fallback button */}
+          {/* Direct Access for Already-Joined Members (and manual backup) */}
           <Pressable
             onPress={handleManualEnter}
             disabled={entering}
@@ -362,25 +349,25 @@ export function ChannelJoinGate() {
               hasTappedJoin
                 ? [{ backgroundColor: palette.primary }, CARD_ELEVATION]
                 : {
-                    backgroundColor: palette.surfaceElevated,
-                    borderColor: palette.border,
-                    borderWidth: 1,
+                    backgroundColor: palette.emeraldSoft,
+                    borderColor: palette.primary,
+                    borderWidth: 1.5,
                   },
             ]}
           >
             {entering ? (
-              <ActivityIndicator size="small" color="#FFFFFF" />
+              <ActivityIndicator size="small" color={hasTappedJoin ? '#FFFFFF' : palette.primary} />
             ) : (
               <Ionicons
-                name={hasTappedJoin ? 'enter-outline' : 'lock-closed-outline'}
-                size={18}
-                color={hasTappedJoin ? '#FFFFFF' : palette.textMuted}
+                name={hasTappedJoin ? 'enter-outline' : 'checkmark-done-circle-outline'}
+                size={19}
+                color={hasTappedJoin ? '#FFFFFF' : palette.primary}
               />
             )}
             <Text
               style={[
                 styles.enterBtnText,
-                { color: hasTappedJoin ? '#FFFFFF' : palette.textMuted },
+                { color: hasTappedJoin ? '#FFFFFF' : palette.primary },
               ]}
             >
               {entering ? t('gateWelcomeIn') : t('gateEnterBtn')}

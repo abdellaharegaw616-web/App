@@ -133,10 +133,10 @@ export const STRINGS: Record<LanguageCode, Record<string, string>> = {
     gateJoinChannelBtn: '📢 ኦፊሴላዊውን ቻናል ይቀላቀሉ',
     gateJoinGroupBtn: '💬 የማኅበረሰብ ግሩፕ ይቀላቀሉ (አማራጭ)',
     gateLockedHint:
-      'እባክዎ መጀመሪያ «ኦፊሴላዊውን ቻናል ይቀላቀሉ» የሚለውን ተጭነው ቻናሉን ይቀላቀሉ፤ ከዚያም መግቢያው ይከፈታል።',
+      'አዲስ ከሆኑ «ኦፊሴላዊውን ቻናል ይቀላቀሉ» ይጫኑ — ሲመለሱ በራሱ ይከፈታል። ቀድመው ከተቀላቀሉ ከታች በቀጥታ መግባት ይችላሉ።',
     gateReadyHint:
       'ጀዛከላሁ ኸይረን! አላህ የዒልም ጉዞዎን ይባርከው። አሁን ወደ ትምህርቶቹ መግባት ይችላሉ።',
-    gateEnterBtn: 'ተቀላቅያለሁ — ወደ አፑ ግባ',
+    gateEnterBtn: 'ቀድሜ ተቀላቅያለሁ — ወደ አፑ ግባ',
     gateFallbackNote:
       'ቴሌግራም በራሱ ካልተከፈተ በቴሌግራም @UmmahTechEthiopia ብለው ይፈልጉ።',
     gateTapFirstTitle: 'በትሕትና ቻናሉን መጀመሪያ ይቀላቀሉ',
@@ -278,10 +278,10 @@ export const STRINGS: Record<LanguageCode, Record<string, string>> = {
     gateJoinChannelBtn: 'Join Official Channel',
     gateJoinGroupBtn: 'Join Community Group (Optional)',
     gateLockedHint:
-      'Please tap "Join Official Channel" above first to unlock access to the app.',
+      'New here? Tap "Join Official Channel" — the app opens automatically when you return. Already a member? Enter directly below.',
     gateReadyHint:
       'JazakAllahu khayran! May Allah bless your pursuit of knowledge. You may now enter the app.',
-    gateEnterBtn: 'I Have Joined — Enter App',
+    gateEnterBtn: 'Already Joined — Enter App',
     gateFallbackNote:
       'If Telegram does not open automatically, please search @UmmahTechEthiopia in Telegram.',
     gateTapFirstTitle: 'Kindly Join First',
@@ -422,10 +422,10 @@ export const STRINGS: Record<LanguageCode, Record<string, string>> = {
     gateJoinChannelBtn: 'انضم إلى القناة الرسمية',
     gateJoinGroupBtn: 'انضم إلى مجموعة المجتمع (اختياري)',
     gateLockedHint:
-      'يرجى الضغط على زر «انضم إلى القناة الرسمية» أعلاه أولاً لفتح الدخول إلى التطبيق.',
+      'إن كنت جديداً اضغط «انضم إلى القناة الرسمية» وسيُفتح التطبيق تلقائياً عند عودتك. وإن كنت منضماً مسبقاً يمكنك الدخول مباشرة أدناه.',
     gateReadyHint:
       'جزاكم الله خيراً! بارك الله في طلبكم للعلم، يمكنكم الآن الدخول إلى التطبيق.',
-    gateEnterBtn: 'تم الانضمام — ادخل إلى التطبيق',
+    gateEnterBtn: 'منضم مسبقاً — ادخل إلى التطبيق',
     gateFallbackNote:
       'إذا لم يفتح تيليجرام تلقائياً، ابحث عن ‎@UmmahTechEthiopia‎ داخل تيليجرام.',
     gateTapFirstTitle: 'نرجو الانضمام أولاً',
