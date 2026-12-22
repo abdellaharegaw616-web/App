@@ -36,9 +36,10 @@ export const LessonRow = React.memo(function LessonRow({
   onResumePress,
   onDeleteDownloadPress,
 }: LessonRowProps) {
-  const { palette, userData, lang } = useDerse();
+  const { palette, userData, lang, isDark } = useDerse();
   const state = userData.lessonStates[lesson.id];
   const isCompleted = Boolean(state?.completed);
+  const isFavorite = Boolean(state?.favorite);
   const isPdf = lesson.mediaType === 'document';
   const lastPos = state?.lastPositionSec ?? 0;
   const progressRatio =
@@ -74,34 +75,37 @@ export const LessonRow = React.memo(function LessonRow({
     }
   };
 
+  const activeBg = isDark ? 'rgba(20, 184, 166, 0.14)' : '#EAF2EF';
+  const idleCircleBg = isDark ? '#1A2B3D' : '#E7ECE9';
+  const greenBrand = isDark ? '#14B8A6' : '#1E6B4F';
+
   return (
     <Pressable
       onPress={onPress}
       style={({ pressed }) => [
         styles.row,
         isActive && {
-          backgroundColor: palette.surfaceElevated,
-          borderRadius: 16,
-          paddingHorizontal: 10,
+          backgroundColor: activeBg,
+          borderRadius: 18,
+          paddingHorizontal: 12,
           borderBottomWidth: 0,
-          marginVertical: 3,
+          marginVertical: 4,
         },
         {
           borderBottomColor: palette.border,
-          opacity: pressed ? 0.75 : 1,
+          opacity: pressed ? 0.8 : 1,
         },
       ]}
       accessibilityRole="button"
     >
-      {/* Left Circular Play / PDF / Completed Icon */}
+      {/* Clean Circular Play / Pause / PDF Button */}
       <Pressable
         onPress={onPlayPress ?? onPress}
         hitSlop={6}
         style={[
           styles.playCircle,
           {
-            backgroundColor:
-              isActive || isCompleted ? palette.primary : palette.surfaceElevated,
+            backgroundColor: isActive ? greenBrand : idleCircleBg,
           },
         ]}
       >
@@ -111,26 +115,33 @@ export const LessonRow = React.memo(function LessonRow({
               ? isPlaying
                 ? 'pause'
                 : 'play'
-              : isCompleted
-              ? 'checkmark'
               : isPdf
               ? 'document-text'
               : 'play'
           }
-          size={19}
-          color={isActive || isCompleted ? '#FFFFFF' : isPdf ? palette.accent : palette.text}
+          size={20}
+          color={isActive ? '#FFFFFF' : isPdf ? palette.accent : palette.text}
         />
       </Pressable>
 
-      {/* Title & Clean Single-Line Metadata */}
+      {/* Title & Clean Metadata */}
       <View style={styles.content}>
         <View style={styles.titleRow}>
-          <MixedText weight="bold" style={[styles.title, { color: palette.text, flex: 1 }]} numberOfLines={2}>
+          <MixedText
+            weight="bold"
+            style={[styles.title, { color: palette.text, flex: 1 }]}
+            numberOfLines={2}
+          >
             {displayTitle}
           </MixedText>
           {isActive ? (
-            <View style={[styles.statusPill, { backgroundColor: palette.primarySoft }]}>
-              <Text style={[styles.statusPillText, { color: palette.primary }]}>
+            <View
+              style={[
+                styles.statusPill,
+                { backgroundColor: isDark ? 'rgba(20, 184, 166, 0.25)' : '#D7E7E0' },
+              ]}
+            >
+              <Text style={[styles.statusPillText, { color: greenBrand }]}>
                 {isPlaying ? 'Playing' : 'Paused'}
               </Text>
             </View>
@@ -151,8 +162,12 @@ export const LessonRow = React.memo(function LessonRow({
               {sizeText ? `• ${durationText}` : durationText}
             </Text>
           ) : null}
+          {isCompleted ? (
+            <Ionicons name="checkmark-circle" size={14} color={greenBrand} />
+          ) : null}
+          {isFavorite ? <Ionicons name="star" size={13} color={palette.gold} /> : null}
           {isDownloading && downloadProgress ? (
-            <Text style={[styles.meta, { color: palette.primary }]}>
+            <Text style={[styles.meta, { color: greenBrand }]}>
               • {Math.round(downloadProgress.progress * 100)}%
             </Text>
           ) : null}
@@ -163,14 +178,14 @@ export const LessonRow = React.memo(function LessonRow({
             <View
               style={[
                 styles.progressFill,
-                { width: `${Math.round(progressRatio * 100)}%`, backgroundColor: palette.primary },
+                { width: `${Math.round(progressRatio * 100)}%`, backgroundColor: greenBrand },
               ]}
             />
           </View>
         ) : null}
       </View>
 
-      {/* Right Download / Offline Icon */}
+      {/* Right Download / Pause / Delete Icon */}
       <Pressable
         onPress={handleRightPress}
         hitSlop={10}
@@ -184,11 +199,11 @@ export const LessonRow = React.memo(function LessonRow({
               : isPaused
               ? 'play-circle-outline'
               : isDownloaded
-              ? 'checkmark-circle'
+              ? 'trash'
               : 'download-outline'
           }
-          size={22}
-          color={isDownloaded ? palette.primary : palette.textMuted}
+          size={21}
+          color={isDownloaded ? '#EF4444' : isDownloading ? greenBrand : palette.text}
         />
       </Pressable>
     </Pressable>
@@ -199,15 +214,15 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 13,
+    paddingVertical: 14,
     paddingHorizontal: 6,
     borderBottomWidth: StyleSheet.hairlineWidth,
     gap: 14,
   },
   playCircle: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 46,
+    height: 46,
+    borderRadius: 23,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -221,13 +236,13 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   statusPill: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 3.5,
+    borderRadius: 12,
   },
   statusPillText: {
     fontFamily: FONT_FAMILY.bold,
-    fontSize: 10,
+    fontSize: 10.5,
   },
   title: {
     fontSize: 15,
