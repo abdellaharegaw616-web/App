@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import {
   Image,
+  Linking,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -501,6 +502,41 @@ export default function HomeScreen() {
             />
           ))
         )}
+
+        {/* Official UmmahTech Ethiopia Community Card */}
+        <View
+          style={[
+            styles.communityCard,
+            CARD_ELEVATION,
+            { backgroundColor: palette.heroBg, borderColor: palette.heroBorder },
+          ]}
+        >
+          <View style={styles.communityTop}>
+            <View style={styles.communityIconBox}>
+              <Ionicons name="megaphone" size={20} color="#FDE68A" />
+            </View>
+            <View style={styles.communityTextWrap}>
+              <Text style={styles.communityTitle}>{t('communityBannerTitle')}</Text>
+              <Text style={styles.communitySub}>{t('communityBannerSub')}</Text>
+            </View>
+          </View>
+          <View style={styles.communityBtns}>
+            <Pressable
+              onPress={() => Linking.openURL('https://t.me/UmmahTechEthiopia').catch(() => {})}
+              style={styles.communityChannelBtn}
+            >
+              <Ionicons name="paper-plane" size={14} color="#FFFFFF" />
+              <Text style={styles.communityChannelText}>Channel</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => Linking.openURL('https://t.me/UmmahTech_Community').catch(() => {})}
+              style={styles.communityGroupBtn}
+            >
+              <Ionicons name="chatbubbles" size={14} color="#FDE68A" />
+              <Text style={styles.communityGroupText}>Group</Text>
+            </Pressable>
+          </View>
+        </View>
       </ScrollView>
     </View>
   );
@@ -713,4 +749,54 @@ const styles = StyleSheet.create({
   },
   sectionTitle: { fontFamily: FONT_FAMILY.bold, fontSize: 17 },
   seeAllText: { fontFamily: FONT_FAMILY.bold, fontSize: 13 },
+  communityCard: {
+    borderRadius: 20,
+    borderWidth: 1,
+    padding: 15,
+    gap: 12,
+    marginTop: 6,
+  },
+  communityTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  communityIconBox: {
+    width: 42,
+    height: 42,
+    borderRadius: 13,
+    backgroundColor: 'rgba(253, 230, 138, 0.16)',
+    borderWidth: 1,
+    borderColor: 'rgba(253, 230, 138, 0.35)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  communityTextWrap: { flex: 1, gap: 2 },
+  communityTitle: { fontFamily: FONT_FAMILY.bold, fontSize: 14.5, color: '#FFFFFF' },
+  communitySub: { fontFamily: FONT_FAMILY.regular, fontSize: 11.5, color: '#A7F3D0' },
+  communityBtns: { flexDirection: 'row', gap: 10 },
+  communityChannelBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 10,
+    borderRadius: 12,
+    backgroundColor: '#0284C7',
+  },
+  communityChannelText: { fontFamily: FONT_FAMILY.bold, fontSize: 12.5, color: '#FFFFFF' },
+  communityGroupBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 10,
+    borderRadius: 12,
+    backgroundColor: 'rgba(255,255,255,0.1)',
+    borderWidth: 1,
+    borderColor: 'rgba(253, 230, 138, 0.45)',
+  },
+  communityGroupText: { fontFamily: FONT_FAMILY.bold, fontSize: 12.5, color: '#FDE68A' },
 });

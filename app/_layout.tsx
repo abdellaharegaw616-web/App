@@ -13,6 +13,7 @@ import 'react-native-reanimated';
 
 import { ChannelJoinGate } from '@/src/components/derse/ChannelJoinGate';
 import { ForceUpdateGate } from '@/src/components/derse/ForceUpdateGate';
+import { REQUIRED_CHANNEL_VERIFY_VERSION } from '@/src/constants/appVersion';
 import { AudioPlayerProvider, useGlobalAudioPlayer } from '@/src/context/AudioPlayerContext';
 import { DerseProvider, useDerse } from '@/src/context/DerseContext';
 import { useAutoUpdateManager } from '@/src/hooks/useAutoUpdateManager';
@@ -67,8 +68,9 @@ function RootLayoutNav() {
   const pausedForGateRef = useRef(false);
   const mandatoryUpdate = useAutoUpdateManager();
 
-  // Force new users to join the official channel FIRST (immediately on launch, 0s delay)
-  const needsChannelJoin = userDataHydrated && !userData.hasJoinedChannel;
+  // Force users to join the official channel after updating to the latest version (0s delay)
+  const needsChannelJoin =
+    userDataHydrated && userData.channelVerifiedVersion !== REQUIRED_CHANNEL_VERIFY_VERSION;
   const showChannelGate = !mandatoryUpdate.required && needsChannelJoin;
 
   // Pause playback politely once a mandatory gate appears

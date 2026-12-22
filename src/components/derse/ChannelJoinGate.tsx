@@ -13,6 +13,7 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { APP_JS_VERSION, REQUIRED_CHANNEL_VERIFY_VERSION } from '../../constants/appVersion';
 import { useDerse } from '../../context/DerseContext';
 import { CARD_ELEVATION, FONT_FAMILY } from '../../theme/durusTheme';
 import type { LanguageCode } from '../../types/derse';
@@ -55,7 +56,10 @@ export function ChannelJoinGate() {
       }
 
       enterTimerRef.current = setTimeout(() => {
-        updateSettings({ hasJoinedChannel: true }).catch(() => {
+        updateSettings({
+          hasJoinedChannel: true,
+          channelVerifiedVersion: REQUIRED_CHANNEL_VERIFY_VERSION,
+        }).catch(() => {
           enteringRef.current = false;
           if (mountedRef.current) setEntering(false);
         });
@@ -84,8 +88,6 @@ export function ChannelJoinGate() {
     };
   }, [completeAndEnter, clearTimer]);
 
-  // Both new users and already-joined members open Telegram to confirm @UmmahTechEthiopia
-  // (No instant bypass without actually visiting Telegram.)
   const openOfficialChannel = async () => {
     if (enteringRef.current) return;
     setOpenFailed(false);
@@ -115,200 +117,252 @@ export function ChannelJoinGate() {
       style={[
         styles.root,
         {
-          backgroundColor: palette.background,
-          paddingTop: Math.max(insets.top, 12),
+          backgroundColor: palette.heroBg,
+          paddingTop: Math.max(insets.top, 14),
           paddingBottom: Math.max(insets.bottom, 16),
         },
       ]}
     >
+      {/* Ambient Background Glow Layers */}
+      <View style={[styles.bgOrbTop, { backgroundColor: palette.heroGlowA }]} />
+      <View style={[styles.bgOrbBottom, { backgroundColor: palette.heroGlowB }]} />
+
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* Top Language Switcher */}
-        <View style={styles.langRow}>
-          {(
-            [
-              { code: 'am', label: 'አማርኛ' },
-              { code: 'ar', label: 'العربية' },
-              { code: 'en', label: 'English' },
-            ] as { code: LanguageCode; label: string }[]
-          ).map((item) => {
-            const active = lang === item.code;
-            return (
-              <Pressable
-                key={item.code}
-                onPress={() => setLanguage(item.code)}
-                style={[
-                  styles.langChip,
-                  {
-                    backgroundColor: active ? palette.primary : palette.surface,
-                    borderColor: active ? palette.primary : palette.border,
-                  },
-                ]}
-              >
-                <Text
+        {/* Top Bar: Language Pills + Version Badge */}
+        <View style={styles.topRow}>
+          <View style={styles.langRow}>
+            {(
+              [
+                { code: 'am', label: 'አማርኛ' },
+                { code: 'ar', label: 'العربية' },
+                { code: 'en', label: 'EN' },
+              ] as { code: LanguageCode; label: string }[]
+            ).map((item) => {
+              const active = lang === item.code;
+              return (
+                <Pressable
+                  key={item.code}
+                  onPress={() => setLanguage(item.code)}
                   style={[
-                    styles.langText,
-                    { color: active ? '#FFFFFF' : palette.textMuted },
+                    styles.langChip,
+                    {
+                      backgroundColor: active ? '#FBBF24' : 'rgba(255,255,255,0.1)',
+                      borderColor: active ? '#FBBF24' : 'rgba(255,255,255,0.22)',
+                    },
                   ]}
                 >
-                  {item.label}
-                </Text>
-              </Pressable>
-            );
-          })}
+                  <Text
+                    style={[
+                      styles.langText,
+                      { color: active ? '#063B32' : '#ECFDF5' },
+                    ]}
+                  >
+                    {item.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          <View style={styles.verChip}>
+            <Text style={styles.verText}>v{APP_JS_VERSION}</Text>
+          </View>
         </View>
 
-        {/* Emerald & Gold Welcome Hero */}
-        <View
-          style={[
-            styles.heroCard,
-            CARD_ELEVATION,
-            { backgroundColor: palette.heroBg, borderColor: palette.heroBorder },
-          ]}
-        >
-          <View style={[styles.orbA, { backgroundColor: palette.heroGlowA }]} />
-          <View style={[styles.orbB, { backgroundColor: palette.heroGlowB }]} />
-
+        {/* Gold-Framed Islamic Welcome Hero */}
+        <View style={styles.heroWrap}>
           <Text style={styles.bismillah}>بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</Text>
 
-          <View style={styles.logoHalo}>
-            <Image
-              source={require('../../../assets/images/sheikh-logo.jpg')}
-              style={styles.logoImg}
-              resizeMode="cover"
-            />
+          <View style={styles.logoOuterHalo}>
+            <View style={styles.logoInnerRing}>
+              <Image
+                source={require('../../../assets/images/sheikh-logo.jpg')}
+                style={styles.logoImg}
+                resizeMode="cover"
+              />
+            </View>
           </View>
 
           <Text style={styles.salamText}>
             السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللَّهِ وَبَرَكَاتُهُ
           </Text>
-
           <Text style={styles.heroTitle}>{t('gateTitle')}</Text>
           <Text style={styles.heroAppName}>{t('appTitle')}</Text>
           <Text style={styles.heroSubtitle}>{t('gateSubtitle')}</Text>
         </View>
 
-        {/* Hadith Reminder + Warm Invitation Card */}
+        {/* Elevated Action Card */}
         <View
           style={[
-            styles.bodyCard,
+            styles.card,
             CARD_ELEVATION,
-            { backgroundColor: palette.surface, borderColor: palette.border },
+            {
+              backgroundColor: palette.surface,
+              borderColor: palette.heroBorder,
+            },
           ]}
         >
-          <View style={[styles.hadithStrip, { backgroundColor: palette.goldSoft }]}>
-            <Text style={[styles.hadithText, { color: palette.gold }]}>
-              «مَنْ سَلَكَ طَرِيقًا يَلْتَمِسُ فِيهِ عِلْمًا، سَهَّلَ اللَّهُ لَهُ بِهِ طَرِيقًا إِلَى الْجَنَّةِ»
-            </Text>
+          {/* Jewel Accent Top Strip */}
+          <View style={styles.cardAccentStrip}>
+            <View style={[styles.accentSeg, { flex: 2, backgroundColor: palette.primary }]} />
+            <View style={[styles.accentSeg, { flex: 1, backgroundColor: palette.gold }]} />
+            <View style={[styles.accentSeg, { flex: 1.5, backgroundColor: palette.sapphire }]} />
+            <View style={[styles.accentSeg, { flex: 1, backgroundColor: palette.violet }]} />
           </View>
 
-          <Text style={[styles.bodyText, { color: palette.text }]}>{t('gateBody')}</Text>
-
-          <View style={[styles.stepPill, { backgroundColor: palette.sapphireSoft }]}>
-            <Ionicons name="paper-plane" size={15} color={palette.sapphire} />
-            <Text style={[styles.stepText, { color: palette.sapphire }]}>
-              {t('gateStepLabel')}
-            </Text>
-          </View>
-
-          {/* Primary Official Channel CTA */}
-          <Pressable
-            onPress={openOfficialChannel}
-            disabled={entering}
-            style={[
-              styles.joinPrimaryBtn,
-              CARD_ELEVATION,
-              {
-                backgroundColor: '#0284C7',
-              },
-            ]}
-          >
-            {entering ? (
-              <ActivityIndicator size="small" color="#FFFFFF" />
-            ) : (
-              <Ionicons name="megaphone" size={20} color="#FFFFFF" />
-            )}
-            <View style={styles.btnTextCol}>
-              <Text style={styles.joinPrimaryText}>
-                {entering ? t('gateWelcomeIn') : t('gateJoinChannelBtn')}
-              </Text>
-              <Text style={styles.joinHandle}>t.me/UmmahTechEthiopia</Text>
-            </View>
-            {!entering ? <Ionicons name="open-outline" size={18} color="#FFFFFF" /> : null}
-          </Pressable>
-
-          {/* Optional Community Group */}
-          <Pressable
-            onPress={handleJoinGroup}
-            disabled={entering}
-            style={[
-              styles.groupBtn,
-              {
-                backgroundColor: palette.violetSoft,
-                borderColor: palette.violet,
-              },
-            ]}
-          >
-            <Ionicons name="chatbubbles-outline" size={18} color={palette.violet} />
-            <View style={styles.btnTextCol}>
-              <Text style={[styles.groupBtnText, { color: palette.violet }]}>
-                {t('gateJoinGroupBtn')}
-              </Text>
-              <Text style={[styles.groupHandle, { color: palette.textMuted }]}>
-                t.me/UmmahTech_Community
-              </Text>
-            </View>
-            <Ionicons name="open-outline" size={16} color={palette.violet} />
-          </Pressable>
-
-          {/* Live Status Box */}
-          <View
-            style={[
-              styles.hintBox,
-              {
-                backgroundColor: waitingReturn || entering ? palette.emeraldSoft : palette.surfaceElevated,
-                borderColor: waitingReturn || entering ? palette.emerald : palette.border,
-              },
-            ]}
-          >
-            {entering || waitingReturn ? (
-              <ActivityIndicator size="small" color={palette.emerald} />
-            ) : (
-              <Ionicons name="shield-checkmark-outline" size={18} color={palette.textMuted} />
-            )}
-            <Text
+          <View style={styles.cardBody}>
+            {/* Hadith Quote Plaque */}
+            <View
               style={[
-                styles.hintText,
-                { color: waitingReturn || entering ? palette.text : palette.textMuted },
+                styles.hadithPlaque,
+                {
+                  backgroundColor: palette.goldSoft,
+                  borderLeftColor: palette.gold,
+                },
               ]}
             >
-              {entering
-                ? t('gateWelcomeIn')
-                : waitingReturn
-                ? t('gateRedirectingHint')
-                : t('gateLockedHint')}
-            </Text>
-          </View>
+              <Text style={[styles.hadithText, { color: palette.gold }]}>
+                «مَنْ سَلَكَ طَرِيقًا يَلْتَمِسُ فِيهِ عِلْمًا، سَهَّلَ اللَّهُ لَهُ بِهِ طَرِيقًا إِلَى الْجَنَّةِ»
+              </Text>
+            </View>
 
-          {openFailed ? (
-            <Text style={[styles.fallbackNote, { color: palette.rose }]}>
-              {t('gateFallbackNote')}
-            </Text>
-          ) : null}
+            <Text style={[styles.bodyText, { color: palette.text }]}>{t('gateBody')}</Text>
+
+            {/* Step Pill */}
+            <View style={[styles.stepPill, { backgroundColor: palette.sapphireSoft }]}>
+              <Ionicons name="paper-plane" size={14} color={palette.sapphire} />
+              <Text style={[styles.stepText, { color: palette.sapphire }]}>
+                {t('gateStepLabel')}
+              </Text>
+              <View style={[styles.reqTag, { backgroundColor: palette.rose }]}>
+                <Text style={styles.reqTagText}>{t('gateRequiredBadge')}</Text>
+              </View>
+            </View>
+
+            {/* Primary Required Official Channel CTA */}
+            <Pressable
+              onPress={openOfficialChannel}
+              disabled={entering}
+              style={({ pressed }) => [
+                styles.joinPrimaryBtn,
+                CARD_ELEVATION,
+                { opacity: pressed ? 0.92 : 1 },
+              ]}
+            >
+              <View style={styles.joinIconWrap}>
+                {entering ? (
+                  <ActivityIndicator size="small" color="#FFFFFF" />
+                ) : (
+                  <Ionicons name="megaphone" size={20} color="#FFFFFF" />
+                )}
+              </View>
+              <View style={styles.btnTextCol}>
+                <Text style={styles.joinPrimaryText}>
+                  {entering ? t('gateWelcomeIn') : t('gateJoinChannelBtn')}
+                </Text>
+                <Text style={styles.joinHandle}>t.me/UmmahTechEthiopia</Text>
+              </View>
+              {!entering ? <Ionicons name="arrow-forward-circle" size={24} color="#FDE68A" /> : null}
+            </Pressable>
+
+            {/* Optional Community Group CTA */}
+            <Pressable
+              onPress={handleJoinGroup}
+              disabled={entering}
+              style={({ pressed }) => [
+                styles.groupBtn,
+                {
+                  backgroundColor: palette.violetSoft,
+                  borderColor: palette.violet,
+                  opacity: pressed ? 0.9 : 1,
+                },
+              ]}
+            >
+              <View style={[styles.groupIconWrap, { backgroundColor: palette.surface }]}>
+                <Ionicons name="chatbubbles" size={17} color={palette.violet} />
+              </View>
+              <View style={styles.btnTextCol}>
+                <Text style={[styles.groupBtnText, { color: palette.violet }]}>
+                  {t('gateJoinGroupBtn')}
+                </Text>
+                <Text style={[styles.groupHandle, { color: palette.textMuted }]}>
+                  t.me/UmmahTech_Community
+                </Text>
+              </View>
+              <Ionicons name="open-outline" size={17} color={palette.violet} />
+            </Pressable>
+
+            {/* Live Verification Status Strip */}
+            <View
+              style={[
+                styles.hintBox,
+                {
+                  backgroundColor:
+                    waitingReturn || entering ? palette.emeraldSoft : palette.surfaceElevated,
+                  borderColor: waitingReturn || entering ? palette.emerald : palette.border,
+                },
+              ]}
+            >
+              {entering || waitingReturn ? (
+                <ActivityIndicator size="small" color={palette.emerald} />
+              ) : (
+                <Ionicons name="shield-checkmark" size={18} color={palette.primary} />
+              )}
+              <Text
+                style={[
+                  styles.hintText,
+                  { color: waitingReturn || entering ? palette.text : palette.textMuted },
+                ]}
+              >
+                {entering
+                  ? t('gateWelcomeIn')
+                  : waitingReturn
+                  ? t('gateRedirectingHint')
+                  : t('gateLockedHint')}
+              </Text>
+            </View>
+
+            {openFailed ? (
+              <Text style={[styles.fallbackNote, { color: palette.rose }]}>
+                {t('gateFallbackNote')}
+              </Text>
+            ) : null}
+          </View>
         </View>
 
-        <Text style={[styles.footerCredit, { color: palette.textMuted }]}>
-          UmmahTech Ethiopia • بارك الله فيكم
-        </Text>
+        <View style={styles.footerChip}>
+          <Ionicons name="checkmark-circle" size={14} color="#FDE68A" />
+          <Text style={styles.footerCredit}>UmmahTech Ethiopia • بارك الله فيكم</Text>
+        </View>
       </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1 },
+  root: {
+    flex: 1,
+    position: 'relative',
+    overflow: 'hidden',
+  },
+  bgOrbTop: {
+    position: 'absolute',
+    width: 280,
+    height: 280,
+    borderRadius: 140,
+    top: -90,
+    right: -80,
+  },
+  bgOrbBottom: {
+    position: 'absolute',
+    width: 260,
+    height: 260,
+    borderRadius: 130,
+    bottom: -90,
+    left: -70,
+  },
   scrollContent: {
     flexGrow: 1,
     justifyContent: 'center',
@@ -316,84 +370,86 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     gap: 14,
   },
-  langRow: {
+  topRow: {
     flexDirection: 'row',
-    justifyContent: 'center',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     gap: 8,
   },
+  langRow: {
+    flexDirection: 'row',
+    gap: 6,
+  },
   langChip: {
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderRadius: 18,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
     borderWidth: 1,
   },
   langText: {
     fontFamily: FONT_FAMILY.bold,
-    fontSize: 12,
+    fontSize: 11.5,
   },
-  heroCard: {
-    borderRadius: 24,
+  verChip: {
+    backgroundColor: 'rgba(255,255,255,0.12)',
     borderWidth: 1,
-    paddingVertical: 20,
-    paddingHorizontal: 18,
+    borderColor: 'rgba(253, 230, 138, 0.35)',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 12,
+  },
+  verText: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 11,
+    color: '#FDE68A',
+  },
+  heroWrap: {
     alignItems: 'center',
-    gap: 6,
-    overflow: 'hidden',
-    position: 'relative',
-  },
-  orbA: {
-    position: 'absolute',
-    width: 170,
-    height: 170,
-    borderRadius: 85,
-    top: -65,
-    right: -45,
-  },
-  orbB: {
-    position: 'absolute',
-    width: 150,
-    height: 150,
-    borderRadius: 75,
-    bottom: -60,
-    left: -35,
+    gap: 5,
+    paddingHorizontal: 8,
   },
   bismillah: {
     fontFamily: FONT_FAMILY.bold,
-    fontSize: 15,
+    fontSize: 15.5,
     color: '#FDE68A',
     marginBottom: 4,
   },
-  logoHalo: {
-    padding: 4,
-    borderRadius: 44,
-    borderWidth: 2,
-    borderColor: 'rgba(253, 230, 138, 0.5)',
+  logoOuterHalo: {
+    padding: 6,
+    borderRadius: 54,
+    borderWidth: 1.5,
+    borderColor: 'rgba(253, 230, 138, 0.35)',
+    backgroundColor: 'rgba(255,255,255,0.06)',
     marginVertical: 4,
   },
-  logoImg: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
+  logoInnerRing: {
+    padding: 3,
+    borderRadius: 46,
     borderWidth: 2,
     borderColor: '#FBBF24',
+  },
+  logoImg: {
+    width: 78,
+    height: 78,
+    borderRadius: 39,
     backgroundColor: '#FFFFFF',
   },
   salamText: {
     fontFamily: FONT_FAMILY.bold,
     fontSize: 13.5,
-    color: '#A7F3D0',
-    marginTop: 2,
+    color: '#6EE7B7',
+    marginTop: 4,
     textAlign: 'center',
   },
   heroTitle: {
     fontFamily: FONT_FAMILY.bold,
-    fontSize: 19,
+    fontSize: 21,
     color: '#FFFFFF',
     textAlign: 'center',
   },
   heroAppName: {
     fontFamily: FONT_FAMILY.bold,
-    fontSize: 14.5,
+    fontSize: 15,
     color: '#FDE68A',
     textAlign: 'center',
   },
@@ -404,14 +460,26 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     lineHeight: 18,
   },
-  bodyCard: {
-    borderRadius: 22,
-    borderWidth: 1,
+  card: {
+    borderRadius: 24,
+    borderWidth: 1.5,
+    overflow: 'hidden',
+  },
+  cardAccentStrip: {
+    flexDirection: 'row',
+    height: 4,
+    width: '100%',
+  },
+  accentSeg: {
+    height: '100%',
+  },
+  cardBody: {
     padding: 16,
     gap: 12,
   },
-  hadithStrip: {
+  hadithPlaque: {
     borderRadius: 14,
+    borderLeftWidth: 4,
     paddingVertical: 10,
     paddingHorizontal: 12,
   },
@@ -434,41 +502,70 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 12,
     paddingVertical: 5,
-    borderRadius: 14,
+    borderRadius: 16,
   },
   stepText: {
     fontFamily: FONT_FAMILY.bold,
-    fontSize: 12,
+    fontSize: 11.5,
+  },
+  reqTag: {
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 8,
+  },
+  reqTagText: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 9.5,
+    color: '#FFFFFF',
   },
   joinPrimaryBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    paddingVertical: 13,
-    paddingHorizontal: 15,
-    borderRadius: 16,
+    paddingVertical: 14,
+    paddingHorizontal: 14,
+    borderRadius: 18,
+    backgroundColor: '#0369A1',
+    borderWidth: 1.5,
+    borderColor: '#38BDF8',
+  },
+  joinIconWrap: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: 'rgba(255,255,255,0.18)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   btnTextCol: {
     flex: 1,
   },
   joinPrimaryText: {
     fontFamily: FONT_FAMILY.bold,
-    fontSize: 14,
+    fontSize: 14.5,
     color: '#FFFFFF',
   },
   joinHandle: {
-    fontFamily: FONT_FAMILY.regular,
+    fontFamily: FONT_FAMILY.medium,
     fontSize: 11.5,
-    color: 'rgba(255,255,255,0.88)',
+    color: '#E0F2FE',
+    marginTop: 1,
   },
   groupBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
     paddingVertical: 11,
-    paddingHorizontal: 15,
-    borderRadius: 14,
+    paddingHorizontal: 14,
+    borderRadius: 15,
     borderWidth: 1,
+  },
+  groupIconWrap: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   groupBtnText: {
     fontFamily: FONT_FAMILY.bold,
@@ -481,9 +578,9 @@ const styles = StyleSheet.create({
   hintBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    padding: 11,
-    borderRadius: 12,
+    gap: 9,
+    padding: 12,
+    borderRadius: 13,
     borderWidth: 1,
   },
   hintText: {
@@ -493,13 +590,25 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   fallbackNote: {
-    fontFamily: FONT_FAMILY.medium,
+    fontFamily: FONT_FAMILY.bold,
     fontSize: 11.5,
     textAlign: 'center',
   },
+  footerChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'center',
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: 16,
+    backgroundColor: 'rgba(255,255,255,0.1)',
+    borderWidth: 1,
+    borderColor: 'rgba(253, 230, 138, 0.25)',
+  },
   footerCredit: {
-    fontFamily: FONT_FAMILY.medium,
+    fontFamily: FONT_FAMILY.bold,
     fontSize: 11.5,
-    textAlign: 'center',
+    color: '#ECFDF5',
   },
 });

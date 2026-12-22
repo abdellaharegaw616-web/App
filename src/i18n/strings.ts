@@ -149,6 +149,9 @@ export const STRINGS: Record<LanguageCode, Record<string, string>> = {
     gateRedirectingHint:
       'ቻናሉን ከተቀላቀሉ በኋላ ወደ አፑ ሲመለሱ በራሱ ወዲያውኑ ይከፈታል።',
     gateWelcomeIn: 'ጀዛከላሁ ኸይረን! አላህ ይባርክዎ — ወደ አፑ በመግባት ላይ...',
+    gateRequiredBadge: 'አስፈላጊ',
+    communityBannerTitle: 'UmmahTech Ethiopia',
+    communityBannerSub: 'አዳዲስ ዝማኔዎችና ኢስላማዊ አፕሊኬሽኖች',
   },
   en: {
     appTitle: 'Sheikh Abu Zer Hassen',
@@ -298,6 +301,9 @@ export const STRINGS: Record<LanguageCode, Record<string, string>> = {
     gateRedirectingHint:
       'Once you return from Telegram, the app will unlock automatically.',
     gateWelcomeIn: 'JazakAllahu khayran! Entering the app...',
+    gateRequiredBadge: 'REQUIRED',
+    communityBannerTitle: 'UmmahTech Ethiopia',
+    communityBannerSub: 'Official channel for updates & Islamic apps',
   },
   ar: {
     appTitle: 'الشيخ أبو ذر حسن',
@@ -446,5 +452,8 @@ export const STRINGS: Record<LanguageCode, Record<string, string>> = {
     gateRedirectingHint:
       'بعد عودتكم من تيليجرام سيُفتح التطبيق تلقائياً بإذن الله.',
     gateWelcomeIn: 'جزاكم الله خيراً! جارٍ الدخول إلى التطبيق...',
+    gateRequiredBadge: 'مطلوب',
+    communityBannerTitle: 'UmmahTech Ethiopia',
+    communityBannerSub: 'القناة الرسمية للتحديثات والتطبيقات الإسلامية',
   },
 };

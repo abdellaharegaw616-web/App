@@ -101,6 +101,7 @@ export interface UserDataStore {
   goals: StudyGoal[];
   notifications: NotificationPrefs;
   hasJoinedChannel?: boolean;
+  channelVerifiedVersion?: string;
 }
 
 export interface DownloadProgress {

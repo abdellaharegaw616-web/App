@@ -36,6 +36,7 @@ const DEFAULT_USER_DATA: UserDataStore = {
     khutbahReminders: true,
   },
   hasJoinedChannel: false,
+  channelVerifiedVersion: '',
 };
 
 const DEFAULT_LESSON_STATE: LessonUserState = {
@@ -93,6 +94,7 @@ export async function loadUserData(): Promise<UserDataStore> {
           khutbahReminders: parsed.notifications?.khutbahReminders ?? true,
         },
         hasJoinedChannel: parsed.hasJoinedChannel ?? false,
+        channelVerifiedVersion: parsed.channelVerifiedVersion ?? '',
       };
       return memoryUserData;
     } catch {
@@ -207,7 +209,7 @@ export async function updateUserSettings(
   patch: Partial<
     Pick<
       UserDataStore,
-      'largeText' | 'offlineMode' | 'studentName' | 'dailyGoalMinutes' | 'todayStudyMinutes' | 'goals' | 'notifications' | 'hasJoinedChannel'
+      'largeText' | 'offlineMode' | 'studentName' | 'dailyGoalMinutes' | 'todayStudyMinutes' | 'goals' | 'notifications' | 'hasJoinedChannel' | 'channelVerifiedVersion'
     >
   >
 ): Promise<UserDataStore> {

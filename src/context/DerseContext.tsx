@@ -63,7 +63,7 @@ interface DerseContextValue {
     patch: Partial<
       Pick<
         UserDataStore,
-        'largeText' | 'offlineMode' | 'studentName' | 'dailyGoalMinutes' | 'todayStudyMinutes' | 'goals' | 'notifications' | 'hasJoinedChannel'
+        'largeText' | 'offlineMode' | 'studentName' | 'dailyGoalMinutes' | 'todayStudyMinutes' | 'goals' | 'notifications' | 'hasJoinedChannel' | 'channelVerifiedVersion'
       >
     >
   ) => Promise<void>;
@@ -88,6 +88,7 @@ const DEFAULT_USER_DATA: UserDataStore = {
     khutbahReminders: true,
   },
   hasJoinedChannel: false,
+  channelVerifiedVersion: '',
 };
 
 const DerseContext = createContext<DerseContextValue | null>(null);
@@ -272,7 +273,7 @@ export function DerseProvider({ children }: { children: React.ReactNode }) {
       patch: Partial<
         Pick<
           UserDataStore,
-          'largeText' | 'offlineMode' | 'studentName' | 'dailyGoalMinutes' | 'todayStudyMinutes' | 'goals' | 'notifications' | 'hasJoinedChannel'
+          'largeText' | 'offlineMode' | 'studentName' | 'dailyGoalMinutes' | 'todayStudyMinutes' | 'goals' | 'notifications' | 'hasJoinedChannel' | 'channelVerifiedVersion'
         >
       >
     ) => {
