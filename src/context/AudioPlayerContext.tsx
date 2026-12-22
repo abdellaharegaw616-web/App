@@ -110,6 +110,7 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
   const opIdRef = useRef(0);
   const notifPermRequestedRef = useRef(false);
   const lockScreenActiveRef = useRef(false);
+  const lastLockScreenKeyRef = useRef<string>('');
   const localFileUriRef = useRef<string | null>(null);
   const amrIndexRef = useRef<AmrIndex | null>(null);
   const activeSliceUriRef = useRef<string | null>(null);
@@ -172,8 +173,11 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
   }, [player]);
 
   // Keep Android/iOS lock screen & notification shade media player in sync
-  const syncLockScreenControls = useCallback(
-    async (lesson: DerseLesson | null, seriesId: string | null) => {
+  // Activate synchronously on the first play so Android promotes the foreground
+  // media service before any async work or backgrounding; use updateLockScreenMetadata
+  // afterward so AudioControlsService never tears down and rebuilds the MediaSession.
+  const activateOrUpdateLockScreen = useCallback(
+    (lesson: DerseLesson | null, seriesId: string | null) => {
       if (!lesson) {
         if (lockScreenActiveRef.current) {
           lockScreenActiveRef.current = false;
@@ -186,45 +190,19 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
         return;
       }
 
-      if (Platform.OS === 'android' && !notifPermRequestedRef.current) {
-        notifPermRequestedRef.current = true;
-        try {
-          await requestNotificationPermissionsAsync();
-        } catch {
-          // Foreground media notification can still appear on most Android builds
-        }
+      const nextKey = `${lesson.id}|${seriesId ?? ''}`;
+      if (lockScreenActiveRef.current && lastLockScreenKeyRef.current === nextKey) {
+        return;
       }
 
       const seriesTitle =
         (seriesId ? catalogRef.current.series.find((s) => s.id === seriesId)?.title : undefined) ||
         t('sheikhName');
 
-      let artworkUrl: string | undefined;
-      try {
-        const seriesCoverMod = seriesId ? getPdfCoverForSeries(seriesId) : undefined;
-        const artModule =
-          typeof seriesCoverMod === 'number'
-            ? seriesCoverMod
-            : require('../../assets/images/sheikh-logo.jpg');
-        const asset = Asset.fromModule(artModule);
-        if (!asset.localUri) {
-          await asset.downloadAsync();
-        }
-        const candidate = asset.localUri || asset.uri;
-        if (candidate && /^(https?|file):\/\//i.test(candidate)) {
-          artworkUrl = candidate;
-        }
-      } catch {
-        // Artwork is optional; notification controls still work without it
-      }
-
-      if (activeLessonRef.current?.id !== lesson.id) return;
-
-      const metadata = {
+      const baseMetadata = {
         title: lesson.title,
         artist: t('appTitle'),
         albumTitle: seriesTitle,
-        ...(artworkUrl ? { artworkUrl } : {}),
       };
 
       const options = {
@@ -235,20 +213,58 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
         isLiveStream: false,
       };
 
+      // 1. Activate synchronously (or update metadata in-place without destroying MediaSession)
       try {
-        player.setActiveForLockScreen(true, metadata, options);
-        lockScreenActiveRef.current = true;
+        if (!lockScreenActiveRef.current) {
+          player.setActiveForLockScreen(true, baseMetadata, options);
+          lockScreenActiveRef.current = true;
+        } else {
+          player.updateLockScreenMetadata(baseMetadata);
+        }
+        lastLockScreenKeyRef.current = nextKey;
       } catch {
         lockScreenActiveRef.current = false;
+        lastLockScreenKeyRef.current = '';
       }
+
+      // 2. Request notification permission non-blocking once on Android 13+
+      if (Platform.OS === 'android' && !notifPermRequestedRef.current) {
+        notifPermRequestedRef.current = true;
+        requestNotificationPermissionsAsync().catch(() => { });
+      }
+
+      // 3. Resolve offline artwork asynchronously, then update metadata in-place
+      (async () => {
+        try {
+          const seriesCoverMod = seriesId ? getPdfCoverForSeries(seriesId) : undefined;
+          const artModule =
+            typeof seriesCoverMod === 'number'
+              ? seriesCoverMod
+              : require('../../assets/images/sheikh-logo.jpg');
+          const asset = Asset.fromModule(artModule);
+          if (!asset.localUri) {
+            await asset.downloadAsync();
+          }
+          const candidate = asset.localUri || asset.uri;
+          if (!candidate || !/^(https?|file):\/\//i.test(candidate)) return;
+          if (activeLessonRef.current?.id !== lesson.id || !lockScreenActiveRef.current) return;
+          player.updateLockScreenMetadata({
+            ...baseMetadata,
+            artworkUrl: candidate,
+          });
+        } catch {
+          // Artwork is optional; notification controls stay visible without it
+        }
+      })();
     },
     [player, t]
   );
 
   useEffect(() => {
-    if (!activeLesson || !sourceReady) return;
-    void syncLockScreenControls(activeLesson, activeSeriesId);
-  }, [activeLesson, activeSeriesId, sourceReady, syncLockScreenControls]);
+    if (!activeLesson) return;
+    if (!sourceReady && !status.playing) return;
+    activateOrUpdateLockScreen(activeLesson, activeSeriesId);
+  }, [activeLesson, activeSeriesId, sourceReady, status.playing, activateOrUpdateLockScreen]);
 
   const resolvePlayableUri = useCallback((lesson: DerseLesson | null): string | null => {
     if (!lesson) return null;
@@ -557,6 +573,7 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
     seekBaseSecRef.current = 0;
     pendingPlayAfterReplaceRef.current = false;
     lockScreenActiveRef.current = false;
+    lastLockScreenKeyRef.current = '';
     try {
       player.clearLockScreenControls();
     } catch {
@@ -872,7 +889,7 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
         }
       }
     },
-    [resolvePlayableUri, effectiveDuration, safePause, savePosition, sourceReady, player, applyReplace]
+    [resolvePlayableUri, effectiveDuration, safePause, savePosition, sourceReady, player, applyReplace, t]
   );
 
   const skipBy = useCallback(
