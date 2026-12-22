@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -14,6 +15,14 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { APP_JS_VERSION, REQUIRED_CHANNEL_VERIFY_VERSION } from '../../constants/appVersion';
+import {
+  PENDING_VERIFY_CODE_KEY,
+  buildBotStartUrl,
+  generateVerifyCode,
+  getBotUsername,
+  isServerVerificationEnabled,
+  verifyMembershipWithServer,
+} from '../../constants/channelVerification';
 import { useDerse } from '../../context/DerseContext';
 import { CARD_ELEVATION, FONT_FAMILY } from '../../theme/durusTheme';
 import type { LanguageCode } from '../../types/derse';
@@ -25,13 +34,18 @@ export function ChannelJoinGate() {
   const insets = useSafeAreaInsets();
   const { palette, lang, t, setLanguage, updateSettings } = useDerse();
 
+  const serverVerifyEnabled = isServerVerificationEnabled();
   const [waitingReturn, setWaitingReturn] = useState(false);
+  const [checkingServer, setCheckingServer] = useState(false);
+  const [verifyFeedback, setVerifyFeedback] = useState<'none' | 'not_verified' | 'offline'>('none');
   const [openFailed, setOpenFailed] = useState(false);
   const [entering, setEntering] = useState(false);
 
   const pendingAutoEnterRef = useRef(false);
   const wentBackgroundRef = useRef(false);
   const enteringRef = useRef(false);
+  const checkingRef = useRef(false);
+  const verifyCodeRef = useRef<string>('');
   const enterTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const mountedRef = useRef(true);
 
@@ -42,6 +56,23 @@ export function ChannelJoinGate() {
     }
   }, []);
 
+  const ensureVerifyCode = useCallback(async () => {
+    if (verifyCodeRef.current) return verifyCodeRef.current;
+    try {
+      const saved = await AsyncStorage.getItem(PENDING_VERIFY_CODE_KEY);
+      if (saved && /^[a-f0-9]{16,64}$/.test(saved)) {
+        verifyCodeRef.current = saved;
+        return saved;
+      }
+    } catch {
+      // Ignore storage read errors and generate a fresh nonce.
+    }
+    const fresh = generateVerifyCode();
+    verifyCodeRef.current = fresh;
+    AsyncStorage.setItem(PENDING_VERIFY_CODE_KEY, fresh).catch(() => {});
+    return fresh;
+  }, []);
+
   const completeAndEnter = useCallback(
     (delayMs = 450) => {
       if (enteringRef.current) return;
@@ -50,8 +81,12 @@ export function ChannelJoinGate() {
       wentBackgroundRef.current = false;
       clearTimer();
 
+      AsyncStorage.removeItem(PENDING_VERIFY_CODE_KEY).catch(() => {});
+
       if (mountedRef.current) {
         setWaitingReturn(false);
+        setCheckingServer(false);
+        setVerifyFeedback('none');
         setEntering(true);
       }
 
@@ -68,7 +103,47 @@ export function ChannelJoinGate() {
     [clearTimer, updateSettings]
   );
 
-  // Unlock strictly after the user leaves to Telegram and returns to the app
+  const runServerCheck = useCallback(async () => {
+    if (!serverVerifyEnabled || enteringRef.current || checkingRef.current) return;
+    checkingRef.current = true;
+    if (mountedRef.current) {
+      setCheckingServer(true);
+      setVerifyFeedback('none');
+    }
+    try {
+      const code = await ensureVerifyCode();
+      const result = await verifyMembershipWithServer(code);
+      if (!mountedRef.current) return;
+      if (result === 'verified') {
+        completeAndEnter(350);
+      } else if (result === 'network_error') {
+        setVerifyFeedback('offline');
+      } else {
+        setVerifyFeedback('not_verified');
+      }
+    } finally {
+      checkingRef.current = false;
+      if (mountedRef.current) setCheckingServer(false);
+    }
+  }, [completeAndEnter, ensureVerifyCode, serverVerifyEnabled]);
+
+  // Restore any pending server-verification nonce across Android process restarts
+  useEffect(() => {
+    if (!serverVerifyEnabled) return;
+    let cancelled = false;
+    AsyncStorage.getItem(PENDING_VERIFY_CODE_KEY)
+      .then((saved) => {
+        if (cancelled || !saved || !/^[a-f0-9]{16,64}$/.test(saved)) return;
+        verifyCodeRef.current = saved;
+        setWaitingReturn(true);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [serverVerifyEnabled]);
+
+  // Unlock after leaving to Telegram and returning (and verifying via server when configured)
   useEffect(() => {
     mountedRef.current = true;
     const sub = AppState.addEventListener('change', (nextState: AppStateStatus) => {
@@ -77,7 +152,12 @@ export function ChannelJoinGate() {
       if (nextState === 'background' || nextState === 'inactive') {
         wentBackgroundRef.current = true;
       } else if (nextState === 'active' && wentBackgroundRef.current) {
-        completeAndEnter(450);
+        wentBackgroundRef.current = false;
+        if (serverVerifyEnabled) {
+          void runServerCheck();
+        } else {
+          completeAndEnter(450);
+        }
       }
     });
 
@@ -86,17 +166,21 @@ export function ChannelJoinGate() {
       sub.remove();
       clearTimer();
     };
-  }, [completeAndEnter, clearTimer]);
+  }, [completeAndEnter, clearTimer, runServerCheck, serverVerifyEnabled]);
 
   const openOfficialChannel = async () => {
     if (enteringRef.current) return;
     setOpenFailed(false);
+    setVerifyFeedback('none');
     setWaitingReturn(true);
     pendingAutoEnterRef.current = true;
     wentBackgroundRef.current = false;
 
     try {
-      await Linking.openURL(OFFICIAL_CHANNEL_URL);
+      const targetUrl = serverVerifyEnabled
+        ? buildBotStartUrl(await ensureVerifyCode())
+        : OFFICIAL_CHANNEL_URL;
+      await Linking.openURL(targetUrl);
     } catch {
       pendingAutoEnterRef.current = false;
       setWaitingReturn(false);
@@ -262,10 +346,41 @@ export function ChannelJoinGate() {
                 <Text style={styles.joinPrimaryText}>
                   {entering ? t('gateWelcomeIn') : t('gateJoinChannelBtn')}
                 </Text>
-                <Text style={styles.joinHandle}>t.me/UmmahTechEthiopia</Text>
+                <Text style={styles.joinHandle}>
+                  {serverVerifyEnabled
+                    ? `t.me/${getBotUsername()} → @UmmahTechEthiopia`
+                    : 't.me/UmmahTechEthiopia'}
+                </Text>
               </View>
               {!entering ? <Ionicons name="arrow-forward-circle" size={24} color="#FDE68A" /> : null}
             </Pressable>
+
+            {/* Manual server re-check button (only when server verifier is enabled) */}
+            {serverVerifyEnabled && waitingReturn && !entering ? (
+              <Pressable
+                onPress={() => {
+                  void runServerCheck();
+                }}
+                disabled={checkingServer}
+                style={({ pressed }) => [
+                  styles.verifyCheckBtn,
+                  {
+                    backgroundColor: palette.emeraldSoft,
+                    borderColor: palette.emerald,
+                    opacity: pressed || checkingServer ? 0.85 : 1,
+                  },
+                ]}
+              >
+                {checkingServer ? (
+                  <ActivityIndicator size="small" color={palette.emerald} />
+                ) : (
+                  <Ionicons name="checkmark-done-circle" size={18} color={palette.emerald} />
+                )}
+                <Text style={[styles.verifyCheckText, { color: palette.emerald }]}>
+                  {t('gateCheckStatusBtn')}
+                </Text>
+              </Pressable>
+            ) : null}
 
             {/* Optional Community Group CTA */}
             <Pressable
@@ -300,24 +415,48 @@ export function ChannelJoinGate() {
                 styles.hintBox,
                 {
                   backgroundColor:
-                    waitingReturn || entering ? palette.emeraldSoft : palette.surfaceElevated,
-                  borderColor: waitingReturn || entering ? palette.emerald : palette.border,
+                    verifyFeedback !== 'none'
+                      ? palette.roseSoft
+                      : waitingReturn || entering || checkingServer
+                      ? palette.emeraldSoft
+                      : palette.surfaceElevated,
+                  borderColor:
+                    verifyFeedback !== 'none'
+                      ? palette.rose
+                      : waitingReturn || entering || checkingServer
+                      ? palette.emerald
+                      : palette.border,
                 },
               ]}
             >
-              {entering || waitingReturn ? (
+              {entering || checkingServer || (waitingReturn && verifyFeedback === 'none') ? (
                 <ActivityIndicator size="small" color={palette.emerald} />
+              ) : verifyFeedback !== 'none' ? (
+                <Ionicons name="alert-circle" size={18} color={palette.rose} />
               ) : (
                 <Ionicons name="shield-checkmark" size={18} color={palette.primary} />
               )}
               <Text
                 style={[
                   styles.hintText,
-                  { color: waitingReturn || entering ? palette.text : palette.textMuted },
+                  {
+                    color:
+                      verifyFeedback !== 'none'
+                        ? palette.rose
+                        : waitingReturn || entering || checkingServer
+                        ? palette.text
+                        : palette.textMuted,
+                  },
                 ]}
               >
                 {entering
                   ? t('gateWelcomeIn')
+                  : checkingServer
+                  ? t('gateCheckingHint')
+                  : verifyFeedback === 'offline'
+                  ? t('gateVerifyOffline')
+                  : verifyFeedback === 'not_verified'
+                  ? t('gateNotVerifiedYet')
                   : waitingReturn
                   ? t('gateRedirectingHint')
                   : t('gateLockedHint')}
@@ -550,6 +689,20 @@ const styles = StyleSheet.create({
     fontSize: 11.5,
     color: '#E0F2FE',
     marginTop: 1,
+  },
+  verifyCheckBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 11,
+    paddingHorizontal: 14,
+    borderRadius: 14,
+    borderWidth: 1.5,
+  },
+  verifyCheckText: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 13,
   },
   groupBtn: {
     flexDirection: 'row',

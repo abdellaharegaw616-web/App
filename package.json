@@ -41,7 +41,7 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "test": "node --test tests/derse.test.js && node --experimental-strip-types --test tests/catalogMerge.test.ts tests/amrParser.test.ts",
+    "test": "node --test tests/derse.test.js tests/telegramVerifier.test.js && node --experimental-strip-types --test tests/catalogMerge.test.ts tests/amrParser.test.ts",
     "typecheck": "tsc --noEmit",
     "lint": "expo lint"
   },

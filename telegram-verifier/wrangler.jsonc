@@ -1,0 +1,30 @@
+{
+  "name": "ummahtech-channel-verifier",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-22",
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.1
+    }
+  },
+  "vars": {
+    "CHANNEL_USERNAME": "@UmmahTechEthiopia"
+  },
+  // Replace <YOUR_KV_NAMESPACE_ID> after running:
+  //   npx wrangler kv namespace create VERIFY_KV
+  "kv_namespaces": [
+    {
+      "binding": "VERIFY_KV",
+      "id": "2e209077d3b647aea7f0374077decc04"
+    }
+  ]
+  // Store these as encrypted secrets (NEVER put them in this file or the app!):
+  //   npx wrangler secret put BOT_TOKEN
+  //   npx wrangler secret put WEBHOOK_SECRET
+}

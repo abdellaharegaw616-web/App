@@ -152,6 +152,12 @@ export const STRINGS: Record<LanguageCode, Record<string, string>> = {
     gateRequiredBadge: 'አስፈላጊ',
     communityBannerTitle: 'UmmahTech Ethiopia',
     communityBannerSub: 'አዳዲስ ዝማኔዎችና ኢስላማዊ አፕሊኬሽኖች',
+    gateCheckStatusBtn: 'አባልነቴን አረጋግጥ',
+    gateCheckingHint: 'የቴሌግራም ቻናል አባልነትዎን በማረጋገጥ ላይ...',
+    gateNotVerifiedYet:
+      'ገና አልተረጋገጠም። እባክዎ @UmmahTechEthiopia ቻናሉን ይቀላቀሉና በቦቱ ውስጥ Start / አረጋግጥ ይጫኑ።',
+    gateVerifyOffline:
+      'አባልነትዎን ለማረጋገጥ የበይነመረብ ግንኙነት ያስፈልጋል። እባክዎ ኢንተርኔትዎን አብርተው እንደገና ይሞክሩ።',
   },
   en: {
     appTitle: 'Sheikh Abu Zer Hassen',
@@ -304,6 +310,12 @@ export const STRINGS: Record<LanguageCode, Record<string, string>> = {
     gateRequiredBadge: 'REQUIRED',
     communityBannerTitle: 'UmmahTech Ethiopia',
     communityBannerSub: 'Official channel for updates & Islamic apps',
+    gateCheckStatusBtn: 'Check Membership Status',
+    gateCheckingHint: 'Verifying your @UmmahTechEthiopia membership...',
+    gateNotVerifiedYet:
+      'Not verified yet. Please join @UmmahTechEthiopia, tap Start / Verify in the bot, then return here.',
+    gateVerifyOffline:
+      'Internet connection is required to verify membership. Please reconnect and try again.',
   },
   ar: {
     appTitle: 'الشيخ أبو ذر حسن',
@@ -455,5 +467,11 @@ export const STRINGS: Record<LanguageCode, Record<string, string>> = {
     gateRequiredBadge: 'مطلوب',
     communityBannerTitle: 'UmmahTech Ethiopia',
     communityBannerSub: 'القناة الرسمية للتحديثات والتطبيقات الإسلامية',
+    gateCheckStatusBtn: 'التحقق من الاشتراك',
+    gateCheckingHint: 'جارٍ التحقق من اشتراكك في @UmmahTechEthiopia...',
+    gateNotVerifiedYet:
+      'لم يتم التأكد بعد. يرجى الانضمام إلى @UmmahTechEthiopia والضغط على Start / تحقق داخل البوت ثم العودة.',
+    gateVerifyOffline:
+      'يلزم اتصال بالإنترنت للتحقق من الاشتراك. يرجى الاتصال والمحاولة مجدداً.',
   },
 };
