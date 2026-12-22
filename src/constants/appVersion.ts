@@ -1,4 +1,4 @@
-export const APP_JS_VERSION = '1.0.20';
+export const APP_JS_VERSION = '1.0.21';
 export const REQUIRED_CHANNEL_VERIFY_VERSION = 'v3';
 export const GITHUB_LATEST_RELEASE_API =
   'https://api.github.com/repos/abdellaharegaw616-web/App/releases/latest';

@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import {
   FlatList,
+  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -14,6 +15,10 @@ import { MixedText } from '@/src/components/derse/MixedText';
 import { EmptyView } from '@/src/components/derse/StateViews';
 import { TopHeaderBar } from '@/src/components/derse/TopHeaderBar';
 import { useDerse } from '@/src/context/DerseContext';
+import {
+  getPdfCoverForLesson,
+  getPdfCoverForSeries,
+} from '@/src/data/derse/pdfCovers';
 import { useDownloads } from '@/src/hooks/useDownloads';
 import { FONT_FAMILY, getCategoryAccent } from '@/src/theme/durusTheme';
 import { DerseLesson, DerseSeries, SeriesCategory } from '@/src/types/derse';
@@ -170,6 +175,7 @@ export default function LibraryScreen() {
   const renderSeriesRow = ({ item }: { item: DerseSeries }) => {
     const completed = item.lessons.filter((l) => userData.lessonStates[l.id]?.completed).length;
     const accent = getCategoryAccent(item.category, palette);
+    const pdfCover = getPdfCoverForSeries(item.id);
     return (
       <Pressable
         onPress={() => router.push({ pathname: '/series/[id]', params: { id: item.id } })}
@@ -183,14 +189,20 @@ export default function LibraryScreen() {
           },
         ]}
       >
-        <View style={[styles.bookCover, { backgroundColor: accent.spine }]}>
-          <View style={styles.bookCircle}>
-            <Ionicons name="book-outline" size={18} color="#FDE68A" />
+        {pdfCover ? (
+          <View style={[styles.realCoverFrame, { borderColor: accent.color }]}>
+            <Image source={pdfCover} style={styles.realCoverImg} resizeMode="cover" />
           </View>
-          <Text style={styles.bookCoverText} numberOfLines={2}>
-            {item.title}
-          </Text>
-        </View>
+        ) : (
+          <View style={[styles.bookCover, { backgroundColor: accent.spine }]}>
+            <View style={styles.bookCircle}>
+              <Ionicons name="book-outline" size={18} color="#FDE68A" />
+            </View>
+            <Text style={styles.bookCoverText} numberOfLines={2}>
+              {item.title}
+            </Text>
+          </View>
+        )}
 
         <View style={styles.seriesBody}>
           <MixedText weight="bold" style={[styles.seriesTitle, { color: palette.text }]} numberOfLines={2}>
@@ -389,12 +401,19 @@ export default function LibraryScreen() {
             removeClippedSubviews={true}
             renderItem={({ item }) => {
               const dl = Boolean(downloads[item.lesson.id]);
+              const pdfCover = getPdfCoverForLesson(item.lesson.id);
               return (
                 <View style={[styles.pdfCard, { backgroundColor: palette.surface, borderColor: palette.border }]}>
                   <View style={styles.pdfTop}>
-                    <View style={styles.pdfIconBox}>
-                      <Ionicons name="document-text" size={24} color="#DC2626" />
-                    </View>
+                    {pdfCover ? (
+                      <View style={[styles.pdfThumbFrame, { borderColor: palette.gold }]}>
+                        <Image source={pdfCover} style={styles.pdfThumbImg} resizeMode="cover" />
+                      </View>
+                    ) : (
+                      <View style={styles.pdfIconBox}>
+                        <Ionicons name="document-text" size={24} color="#DC2626" />
+                      </View>
+                    )}
                     <View style={styles.pdfMeta}>
                       <MixedText weight="bold" style={[styles.seriesTitle, { color: palette.text }]}>
                         {item.lesson.title}
@@ -588,6 +607,18 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     gap: 12,
   },
+  realCoverFrame: {
+    width: 58,
+    height: 78,
+    borderRadius: 10,
+    borderWidth: 1.5,
+    backgroundColor: '#FFFFFF',
+    overflow: 'hidden',
+  },
+  realCoverImg: {
+    width: '100%',
+    height: '100%',
+  },
   bookCover: {
     width: 68,
     height: 68,
@@ -625,6 +656,18 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   pdfTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  pdfThumbFrame: {
+    width: 60,
+    height: 82,
+    borderRadius: 10,
+    borderWidth: 1.5,
+    backgroundColor: '#FFFFFF',
+    overflow: 'hidden',
+  },
+  pdfThumbImg: {
+    width: '100%',
+    height: '100%',
+  },
   pdfIconBox: {
     width: 48,
     height: 48,

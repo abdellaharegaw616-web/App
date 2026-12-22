@@ -1,9 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { TopHeaderBar } from '@/src/components/derse/TopHeaderBar';
 import { useDerse } from '@/src/context/DerseContext';
+import { getPdfCoverForLesson } from '@/src/data/derse/pdfCovers';
 import { useDownloads } from '@/src/hooks/useDownloads';
 import { FONT_FAMILY } from '@/src/theme/durusTheme';
 import { formatBytes } from '@/src/utils/catalogMerge';
@@ -220,11 +221,20 @@ export default function DownloadsScreen() {
         ) : (
           activeList.map((dl) => {
             const info = findLesson(dl.lessonId);
+            const pdfCover =
+              info?.lesson.mediaType === 'document'
+                ? getPdfCoverForLesson(dl.lessonId)
+                : undefined;
             return (
               <View
                 key={dl.lessonId}
                 style={[styles.dlCard, { backgroundColor: palette.surface, borderColor: palette.border }]}
               >
+                {pdfCover ? (
+                  <View style={[styles.dlThumbFrame, { borderColor: palette.gold }]}>
+                    <Image source={pdfCover} style={styles.dlThumbImg} resizeMode="cover" />
+                  </View>
+                ) : null}
                 <Pressable
                   style={styles.dlMain}
                   onPress={() => {
@@ -351,6 +361,18 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     borderWidth: 1,
     gap: 10,
+  },
+  dlThumbFrame: {
+    width: 42,
+    height: 58,
+    borderRadius: 8,
+    borderWidth: 1,
+    backgroundColor: '#FFFFFF',
+    overflow: 'hidden',
+  },
+  dlThumbImg: {
+    width: '100%',
+    height: '100%',
   },
   dlMain: { flex: 1, gap: 3 },
   dlTitle: { fontFamily: FONT_FAMILY.medium, fontSize: 15 },

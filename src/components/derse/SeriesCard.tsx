@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useDerse } from '../../context/DerseContext';
+import { getPdfCoverForSeries } from '../../data/derse/pdfCovers';
 import { CARD_ELEVATION, FONT_FAMILY, getCategoryAccent } from '../../theme/durusTheme';
 import { DerseSeries } from '../../types/derse';
 import { MixedText } from './MixedText';
@@ -22,6 +23,7 @@ export const SeriesCard = React.memo(function SeriesCard({ series, onPress }: Se
   const pct = total > 0 ? Math.round((completedCount / total) * 100) : 0;
 
   const accent = getCategoryAccent(series.category, palette);
+  const pdfCover = getPdfCoverForSeries(series.id);
 
   const countLabel =
     total === 1 ? `1 ${t('lessonCountOne')}` : `${total} ${t('lessonsCount')}`;
@@ -43,17 +45,26 @@ export const SeriesCard = React.memo(function SeriesCard({ series, onPress }: Se
       ]}
       accessibilityRole="button"
     >
-      {/* Color-Coded Kitab Cover Spine */}
-      <View style={[styles.bookBadge, { backgroundColor: accent.spine }]}>
-        <View style={styles.bookGoldRing}>
-          <Ionicons name="book" size={18} color="#FDE68A" />
-        </View>
-        {pdfCount > 0 ? (
+      {/* Real PDF Page-1 Cover or Color-Coded Kitab Cover Spine */}
+      {pdfCover ? (
+        <View style={styles.realBookFrame}>
+          <Image source={pdfCover} style={styles.realBookImg} resizeMode="cover" />
           <View style={styles.pdfCorner}>
             <Text style={styles.pdfCornerText}>PDF</Text>
           </View>
-        ) : null}
-      </View>
+        </View>
+      ) : (
+        <View style={[styles.bookBadge, { backgroundColor: accent.spine }]}>
+          <View style={styles.bookGoldRing}>
+            <Ionicons name="book" size={18} color="#FDE68A" />
+          </View>
+          {pdfCount > 0 ? (
+            <View style={styles.pdfCorner}>
+              <Text style={styles.pdfCornerText}>PDF</Text>
+            </View>
+          ) : null}
+        </View>
+      )}
 
       <View style={styles.body}>
         <MixedText weight="bold" style={[styles.title, { color: palette.text }]} numberOfLines={2}>
@@ -104,6 +115,23 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     marginBottom: 12,
     gap: 12,
+  },
+  realBookFrame: {
+    width: 52,
+    height: 70,
+    borderRadius: 10,
+    borderWidth: 1.5,
+    borderColor: '#D4AF37',
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    position: 'relative',
+    overflow: 'visible',
+  },
+  realBookImg: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 8.5,
   },
   bookBadge: {
     width: 50,

@@ -5,6 +5,7 @@ import {
   ActivityIndicator,
   BackHandler,
   FlatList,
+  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -18,6 +19,7 @@ import { MixedText } from '@/src/components/derse/MixedText';
 import { EmptyView, ErrorView, LoadingView } from '@/src/components/derse/StateViews';
 import { TopHeaderBar } from '@/src/components/derse/TopHeaderBar';
 import { useDerse } from '@/src/context/DerseContext';
+import { getPdfCoverForSeries } from '@/src/data/derse/pdfCovers';
 import { useDownloads } from '@/src/hooks/useDownloads';
 import { PLAYBACK_SPEEDS, useGlobalAudioPlayer } from '@/src/context/AudioPlayerContext';
 import { CARD_ELEVATION, FONT_FAMILY, getCategoryAccent } from '@/src/theme/durusTheme';
@@ -147,6 +149,7 @@ export default function SeriesDetailScreen() {
   const progressPct = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
 
   const pdfLesson = series.lessons.find((l) => l.mediaType === 'document');
+  const seriesCover = getPdfCoverForSeries(series.id);
   const firstLesson =
     series.lessons.find((l) => l.mediaType !== 'document') ?? series.lessons[0];
   const resumeTarget =
@@ -232,17 +235,34 @@ export default function SeriesDetailScreen() {
         </Pressable>
       </View>
 
-      {/* Clean Left-Aligned Kitab Summary (IlmFelagi style) */}
+      {/* Clean Kitab Summary with Real PDF Page-1 Cover */}
       <View style={styles.heroClean}>
-        <MixedText weight="bold" style={[styles.heroTitle, { color: palette.text }]}>
-          {series.title}
-        </MixedText>
+        <View style={styles.heroTopSplit}>
+          {seriesCover ? (
+            <Pressable
+              onPress={handleOpenPdf}
+              style={[styles.seriesCoverCard, CARD_ELEVATION, { borderColor: palette.gold }]}
+              accessibilityRole="button"
+            >
+              <Image source={seriesCover} style={styles.seriesCoverImg} resizeMode="cover" />
+              <View style={styles.seriesCoverBadge}>
+                <Text style={styles.seriesCoverBadgeText}>PDF</Text>
+              </View>
+            </Pressable>
+          ) : null}
 
-        <View style={styles.metaIconRow}>
-          <Ionicons name="person-outline" size={15} color={palette.textMuted} />
-          <Text style={[styles.sheikhLine, { color: palette.textMuted }]} numberOfLines={1}>
-            {t('sheikhName')}
-          </Text>
+          <View style={styles.heroMetaCol}>
+            <MixedText weight="bold" style={[styles.heroTitle, { color: palette.text }]}>
+              {series.title}
+            </MixedText>
+
+            <View style={styles.metaIconRow}>
+              <Ionicons name="person-outline" size={15} color={palette.textMuted} />
+              <Text style={[styles.sheikhLine, { color: palette.textMuted }]} numberOfLines={2}>
+                {t('sheikhName')}
+              </Text>
+            </View>
+          </View>
         </View>
 
         <View style={styles.pillsRow}>
@@ -636,7 +656,43 @@ const styles = StyleSheet.create({
   heroClean: {
     gap: 10,
   },
-  heroTitle: { fontSize: 22, lineHeight: 30 },
+  heroTopSplit: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+  },
+  heroMetaCol: {
+    flex: 1,
+    gap: 8,
+  },
+  seriesCoverCard: {
+    width: 88,
+    height: 122,
+    borderRadius: 12,
+    borderWidth: 2,
+    backgroundColor: '#FFFFFF',
+    overflow: 'hidden',
+    position: 'relative',
+  },
+  seriesCoverImg: {
+    width: '100%',
+    height: '100%',
+  },
+  seriesCoverBadge: {
+    position: 'absolute',
+    bottom: 6,
+    right: 6,
+    backgroundColor: 'rgba(6, 59, 50, 0.9)',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+  seriesCoverBadgeText: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 9,
+    color: '#FDE68A',
+  },
+  heroTitle: { fontSize: 20, lineHeight: 28 },
   metaIconRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   sheikhLine: { fontFamily: FONT_FAMILY.medium, fontSize: 13, flex: 1 },
   pillsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 2 },
