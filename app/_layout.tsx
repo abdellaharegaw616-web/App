@@ -7,12 +7,13 @@ import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { I18nManager, Modal, View } from 'react-native';
 import 'react-native-reanimated';
 
 import { ChannelJoinGate } from '@/src/components/derse/ChannelJoinGate';
 import { ForceUpdateGate } from '@/src/components/derse/ForceUpdateGate';
+import { WelcomeSplash } from '@/src/components/derse/WelcomeSplash';
 import { REQUIRED_CHANNEL_VERIFY_VERSION } from '@/src/constants/appVersion';
 import { AudioPlayerProvider, useGlobalAudioPlayer } from '@/src/context/AudioPlayerContext';
 import { DerseProvider, useDerse } from '@/src/context/DerseContext';
@@ -67,11 +68,13 @@ function RootLayoutNav() {
   const { isPlaying, togglePlayPause } = useGlobalAudioPlayer();
   const pausedForGateRef = useRef(false);
   const mandatoryUpdate = useAutoUpdateManager();
+  const [showWelcome, setShowWelcome] = useState(true);
+  const dismissWelcome = useCallback(() => setShowWelcome(false), []);
 
   // Force users to join the official channel after updating to the latest version (0s delay)
   const needsChannelJoin =
     userDataHydrated && userData.channelVerifiedVersion !== REQUIRED_CHANNEL_VERIFY_VERSION;
-  const showChannelGate = !mandatoryUpdate.required && needsChannelJoin;
+  const showChannelGate = !mandatoryUpdate.required && !showWelcome && needsChannelJoin;
 
   // Pause playback politely once a mandatory gate appears
   useEffect(() => {
@@ -107,6 +110,16 @@ function RootLayoutNav() {
         <Stack.Screen name="lesson/[id]" options={{ title: t('tabDerse') }} />
         <Stack.Screen name="modal" options={{ presentation: 'modal', title: t('appTitle') }} />
       </Stack>
+
+      <Modal
+        visible={showWelcome && !mandatoryUpdate.required}
+        animationType="fade"
+        transparent={false}
+        statusBarTranslucent
+        onRequestClose={dismissWelcome}
+      >
+        <WelcomeSplash onContinue={dismissWelcome} />
+      </Modal>
 
       <Modal
         visible={showChannelGate}

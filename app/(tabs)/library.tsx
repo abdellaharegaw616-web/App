@@ -36,29 +36,47 @@ const CATEGORY_TILES: CategoryTile[] = [
   {
     key: 'Aqeedah / Tawheed',
     titleAm: 'ዐቂዳ እና ተውሒድ',
-    titleEn: 'Aqeedah / Tawheed',
+    titleEn: 'Aqeedah & Creed',
     titleAr: 'العقيدة والتوحيد',
     icon: 'shield-checkmark',
-    iconBg: '#CCFBF1',
-    iconColor: '#0F766E',
+    iconBg: '#14B8A6',
+    iconColor: '#FFFFFF',
+  },
+  {
+    key: 'Manhaj',
+    titleAm: 'መንሀጅ እና ረድ',
+    titleEn: 'Manhaj & Methodology',
+    titleAr: 'المنهج والردود',
+    icon: 'compass',
+    iconBg: '#6366F1',
+    iconColor: '#FFFFFF',
+  },
+  {
+    key: 'Tafsir & Tajweed',
+    titleAm: 'ተፍሲር እና ተጅዊድ',
+    titleEn: 'Quran & Tafsir',
+    titleAr: 'التفسير والتجويد',
+    icon: 'book',
+    iconBg: '#10B981',
+    iconColor: '#FFFFFF',
   },
   {
     key: 'Hadith',
     titleAm: 'ሐዲስ እና ሙስጠለሕ',
-    titleEn: 'Hadith',
+    titleEn: 'Hadith Sciences',
     titleAr: 'الحديث والمصطلح',
     icon: 'chatbubble-ellipses',
-    iconBg: '#FFEDD5',
-    iconColor: '#C2410C',
+    iconBg: '#D97706',
+    iconColor: '#FFFFFF',
   },
   {
     key: 'Fiqh',
     titleAm: 'ፊቅህ እና ሕግጋት',
-    titleEn: 'Fiqh',
+    titleEn: 'Fiqh & Rulings',
     titleAr: 'الفقه والأحكام',
     icon: 'scale',
-    iconBg: '#DBEAFE',
-    iconColor: '#1D4ED8',
+    iconBg: '#3B82F6',
+    iconColor: '#FFFFFF',
   },
   {
     key: 'Usul al-Fiqh',
@@ -66,8 +84,8 @@ const CATEGORY_TILES: CategoryTile[] = [
     titleEn: 'Usul al-Fiqh',
     titleAr: 'أصول الفقه',
     icon: 'git-branch',
-    iconBg: '#EDE9FE',
-    iconColor: '#6D28D9',
+    iconBg: '#EF4444',
+    iconColor: '#FFFFFF',
   },
   {
     key: 'Arabic Language',
@@ -75,35 +93,17 @@ const CATEGORY_TILES: CategoryTile[] = [
     titleEn: 'Arabic Language',
     titleAr: 'اللغة العربية',
     icon: 'language',
-    iconBg: '#E0F2FE',
-    iconColor: '#0369A1',
-  },
-  {
-    key: 'Tafsir & Tajweed',
-    titleAm: 'ተፍሲር እና ተጅዊድ',
-    titleEn: 'Tafsir & Tajweed',
-    titleAr: 'التفسير والتجويد',
-    icon: 'book',
-    iconBg: '#DCFCE7',
-    iconColor: '#15803D',
-  },
-  {
-    key: 'Manhaj',
-    titleAm: 'መንሀጅ እና ረድ',
-    titleEn: 'Manhaj',
-    titleAr: 'المنهج والردود',
-    icon: 'compass',
-    iconBg: '#E0E7FF',
-    iconColor: '#4338CA',
+    iconBg: '#0EA5E9',
+    iconColor: '#FFFFFF',
   },
   {
     key: 'Other Studies',
     titleAm: 'ሌሎች ትምህርቶች',
     titleEn: 'Other Studies',
     titleAr: 'متفرقات',
-    icon: 'library',
-    iconBg: '#FCE7F3',
-    iconColor: '#BE185D',
+    icon: 'heart',
+    iconBg: '#EC4899',
+    iconColor: '#FFFFFF',
   },
 ];
 
@@ -221,13 +221,22 @@ export default function LibraryScreen() {
 
       {/* Segmented Control */}
       <View style={styles.segmentWrap}>
-        <View style={[styles.segmentBar, { backgroundColor: palette.surfaceElevated }]}>
+        <View
+          style={[
+            styles.segmentBar,
+            {
+              backgroundColor: palette.isDark ? '#0D1C2D' : palette.surfaceElevated,
+              borderColor: palette.border,
+              borderWidth: 1,
+            },
+          ]}
+        >
           {(
             [
-              { key: 'categories', label: t('categoriesTab') },
-              { key: 'series', label: t('seriesTab') },
-              { key: 'pdf', label: `PDF (${pdfLessons.length})` },
-            ] as { key: LibrarySegment; label: string }[]
+              { key: 'categories', label: t('categoriesTab'), icon: 'grid' },
+              { key: 'series', label: t('seriesTab'), icon: 'library' },
+              { key: 'pdf', label: `PDF (${pdfLessons.length})`, icon: 'document-text' },
+            ] as { key: LibrarySegment; label: string; icon: keyof typeof Ionicons.glyphMap }[]
           ).map((tab) => {
             const active = segment === tab.key;
             return (
@@ -236,14 +245,20 @@ export default function LibraryScreen() {
                 onPress={() => setSegment(tab.key)}
                 style={[
                   styles.segmentBtn,
-                  active && { backgroundColor: palette.surface },
+                  active && { backgroundColor: '#14B8A6' },
                 ]}
               >
+                <Ionicons
+                  name={tab.icon}
+                  size={15}
+                  color={active ? '#FFFFFF' : palette.textMuted}
+                />
                 <Text
                   style={[
                     styles.segmentText,
-                    { color: active ? palette.primary : palette.textMuted },
+                    { color: active ? '#FFFFFF' : palette.textMuted },
                   ]}
+                  numberOfLines={1}
                 >
                   {tab.label}
                 </Text>
@@ -254,10 +269,10 @@ export default function LibraryScreen() {
       </View>
 
       {segment === 'categories' ? (
-        <ScrollView contentContainerStyle={styles.gridContent}>
+        <ScrollView contentContainerStyle={styles.gridContent} showsVerticalScrollIndicator={false}>
           <View style={styles.grid}>
             {CATEGORY_TILES.map((cat) => {
-              const { seriesCount, lessonCount } = countForCategory(cat.key);
+              const { lessonCount } = countForCategory(cat.key);
               const accent = getCategoryAccent(cat.key, palette);
               return (
                 <Pressable
@@ -267,24 +282,31 @@ export default function LibraryScreen() {
                     setSelectedCategoryKey(cat.key);
                     setSegment('series');
                   }}
-                  style={[
+                  style={({ pressed }) => [
                     styles.catCard,
                     {
-                      backgroundColor: palette.surface,
-                      borderColor: palette.border,
-                      borderTopWidth: 3,
-                      borderTopColor: accent.color,
+                      backgroundColor: accent.cardBg,
+                      borderColor: accent.cardBorder,
+                      opacity: pressed ? 0.9 : 1,
                     },
                   ]}
                 >
-                  <View style={[styles.catIconCircle, { backgroundColor: accent.soft }]}>
-                    <Ionicons name={cat.icon} size={22} color={accent.color} />
+                  <View style={styles.catTopRow}>
+                    <View style={[styles.catIconSquare, { backgroundColor: accent.solidBg }]}>
+                      <Ionicons name={cat.icon} size={23} color="#FFFFFF" />
+                    </View>
+                    <View style={[styles.catBadgePill, { backgroundColor: accent.badgeBg }]}>
+                      <Text style={[styles.catBadgeNum, { color: accent.color }]}>
+                        {lessonCount}
+                      </Text>
+                    </View>
                   </View>
+
                   <Text style={[styles.catTitle, { color: palette.text }]} numberOfLines={2}>
                     {lang === 'am' ? cat.titleAm : lang === 'ar' ? cat.titleAr : cat.titleEn}
                   </Text>
                   <Text style={[styles.catCount, { color: accent.color }]}>
-                    {seriesCount} {t('seriesLabel')} • {lessonCount} {t('lessonsCount')}
+                    {lessonCount} {t('lessonsCount')} →
                   </Text>
                 </Pressable>
               );
@@ -460,23 +482,28 @@ export default function LibraryScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   flex1: { flex: 1 },
-  segmentWrap: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 6 },
+  segmentWrap: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 8 },
   segmentBar: {
     flexDirection: 'row',
-    borderRadius: 14,
+    borderRadius: 18,
     padding: 4,
+    gap: 2,
   },
   segmentBtn: {
     flex: 1,
-    paddingVertical: 10,
-    borderRadius: 11,
+    flexDirection: 'row',
+    gap: 6,
+    paddingVertical: 11,
+    paddingHorizontal: 6,
+    borderRadius: 14,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   segmentText: {
     fontFamily: FONT_FAMILY.bold,
-    fontSize: 13,
+    fontSize: 12.5,
   },
-  gridContent: { padding: 16, paddingBottom: 32 },
+  gridContent: { padding: 14, paddingBottom: 34 },
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -485,26 +512,41 @@ const styles = StyleSheet.create({
   },
   catCard: {
     width: '48%',
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 16,
-    gap: 10,
-  },
-  catIconCircle: {
-    width: 44,
-    height: 44,
     borderRadius: 22,
+    borderWidth: 1.5,
+    padding: 15,
+    gap: 12,
+  },
+  catTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  catIconSquare: {
+    width: 48,
+    height: 48,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  catBadgePill: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 12,
+  },
+  catBadgeNum: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 12,
   },
   catTitle: {
     fontFamily: FONT_FAMILY.bold,
     fontSize: 15,
-    lineHeight: 21,
+    lineHeight: 20,
+    minHeight: 40,
   },
   catCount: {
-    fontFamily: FONT_FAMILY.regular,
-    fontSize: 13,
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 12,
   },
   searchBox: {
     flexDirection: 'row',

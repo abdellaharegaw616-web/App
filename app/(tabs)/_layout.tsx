@@ -11,21 +11,26 @@ function TabIconBadge({
   color,
   focused,
   bg,
+  indicatorColor,
 }: {
   name: keyof typeof Ionicons.glyphMap;
   color: string;
   focused: boolean;
   bg: string;
+  indicatorColor: string;
 }) {
   return (
-    <View style={[styles.iconPill, focused && { backgroundColor: bg }]}>
+    <View style={[styles.iconWrap, focused && { backgroundColor: bg }]}>
+      {focused ? (
+        <View style={[styles.topIndicator, { backgroundColor: indicatorColor }]} />
+      ) : null}
       <Ionicons name={name} size={22} color={color} />
     </View>
   );
 }
 
 export default function TabLayout() {
-  const { palette, t, userData } = useDerse();
+  const { palette, t, userData, isDark } = useDerse();
   const insets = useSafeAreaInsets();
   const downloadedCount = Object.keys(userData.downloads).length;
   const bottomPad = Math.max(insets.bottom, 10);
@@ -37,29 +42,29 @@ export default function TabLayout() {
         tabBarActiveTintColor: palette.primary,
         tabBarInactiveTintColor: palette.textMuted,
         tabBarIconStyle: {
-          width: 52,
-          height: 30,
+          width: 58,
+          height: 36,
           alignItems: 'center',
           justifyContent: 'center',
-          marginTop: 2,
+          marginTop: 0,
         },
         tabBarStyle: {
-          backgroundColor: palette.surface,
-          borderTopColor: palette.border,
+          backgroundColor: isDark ? '#09131F' : palette.surface,
+          borderTopColor: isDark ? '#192C42' : palette.border,
           borderTopWidth: 1,
-          height: 64 + bottomPad,
+          height: 68 + bottomPad,
           paddingBottom: bottomPad,
-          paddingTop: 6,
-          elevation: 8,
-          shadowColor: '#04523E',
-          shadowOffset: { width: 0, height: -2 },
-          shadowOpacity: 0.08,
+          paddingTop: 4,
+          elevation: 10,
+          shadowColor: '#020617',
+          shadowOffset: { width: 0, height: -3 },
+          shadowOpacity: isDark ? 0.45 : 0.08,
           shadowRadius: 8,
         },
         tabBarLabelStyle: {
           fontFamily: FONT_FAMILY.bold,
           fontSize: 10.5,
-          marginTop: 2,
+          marginTop: 1,
         },
       }}
     >
@@ -67,13 +72,14 @@ export default function TabLayout() {
         name="index"
         options={{
           title: t('tabHome'),
-          tabBarActiveTintColor: palette.emerald,
+          tabBarActiveTintColor: isDark ? '#34D399' : '#059669',
           tabBarIcon: ({ color, focused }) => (
             <TabIconBadge
               name={focused ? 'home' : 'home-outline'}
               color={String(color)}
               focused={focused}
-              bg={palette.emeraldSoft}
+              bg={isDark ? 'rgba(16, 185, 129, 0.2)' : '#D1FAE5'}
+              indicatorColor="#10B981"
             />
           ),
         }}
@@ -82,13 +88,14 @@ export default function TabLayout() {
         name="library"
         options={{
           title: t('tabLibrary'),
-          tabBarActiveTintColor: palette.sapphire,
+          tabBarActiveTintColor: isDark ? '#818CF8' : '#4F46E5',
           tabBarIcon: ({ color, focused }) => (
             <TabIconBadge
               name={focused ? 'library' : 'library-outline'}
               color={String(color)}
               focused={focused}
-              bg={palette.sapphireSoft}
+              bg={isDark ? 'rgba(99, 102, 241, 0.22)' : '#E0E7FF'}
+              indicatorColor="#6366F1"
             />
           ),
         }}
@@ -97,10 +104,10 @@ export default function TabLayout() {
         name="downloads"
         options={{
           title: t('tabDownloads'),
-          tabBarActiveTintColor: palette.gold,
+          tabBarActiveTintColor: isDark ? '#2DD4BF' : '#0D9488',
           tabBarBadge: downloadedCount > 0 ? downloadedCount : undefined,
           tabBarBadgeStyle: {
-            backgroundColor: palette.rose,
+            backgroundColor: '#10B981',
             color: '#FFFFFF',
             fontSize: 10,
             fontFamily: FONT_FAMILY.bold,
@@ -110,7 +117,8 @@ export default function TabLayout() {
               name={focused ? 'arrow-down-circle' : 'arrow-down-circle-outline'}
               color={String(color)}
               focused={focused}
-              bg={palette.goldSoft}
+              bg={isDark ? 'rgba(20, 184, 166, 0.22)' : '#CCFBF1'}
+              indicatorColor="#14B8A6"
             />
           ),
         }}
@@ -119,13 +127,14 @@ export default function TabLayout() {
         name="fatwa"
         options={{
           title: t('tabFatwa'),
-          tabBarActiveTintColor: palette.violet,
+          tabBarActiveTintColor: isDark ? '#A78BFA' : '#7C3AED',
           tabBarIcon: ({ color, focused }) => (
             <TabIconBadge
               name={focused ? 'help-circle' : 'help-circle-outline'}
               color={String(color)}
               focused={focused}
-              bg={palette.violetSoft}
+              bg={isDark ? 'rgba(167, 139, 250, 0.22)' : '#EDE9FE'}
+              indicatorColor="#8B5CF6"
             />
           ),
         }}
@@ -134,13 +143,14 @@ export default function TabLayout() {
         name="more"
         options={{
           title: t('tabMore'),
-          tabBarActiveTintColor: palette.indigo,
+          tabBarActiveTintColor: isDark ? '#FBBF24' : '#D97706',
           tabBarIcon: ({ color, focused }) => (
             <TabIconBadge
-              name={focused ? 'grid' : 'grid-outline'}
+              name={focused ? 'ellipsis-horizontal-circle' : 'ellipsis-horizontal-circle-outline'}
               color={String(color)}
               focused={focused}
-              bg={palette.indigoSoft}
+              bg={isDark ? 'rgba(251, 191, 36, 0.2)' : '#FEF3C7'}
+              indicatorColor="#F59E0B"
             />
           ),
         }}
@@ -150,11 +160,19 @@ export default function TabLayout() {
 }
 
 const styles = StyleSheet.create({
-  iconPill: {
-    width: 48,
-    height: 30,
-    borderRadius: 15,
+  iconWrap: {
+    width: 54,
+    height: 34,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
+    position: 'relative',
+  },
+  topIndicator: {
+    position: 'absolute',
+    top: -5,
+    width: 22,
+    height: 3,
+    borderRadius: 2,
   },
 });

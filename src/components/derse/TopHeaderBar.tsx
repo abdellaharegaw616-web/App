@@ -1,10 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDerse } from '../../context/DerseContext';
-import { FONT_FAMILY } from '../../theme/durusTheme';
+import { FONT_FAMILY, RAINBOW_SEGMENTS } from '../../theme/durusTheme';
+import { formatHeaderDate } from '../../utils/hijriDate';
 
 interface TopHeaderBarProps {
   showBack?: boolean;
@@ -26,30 +27,46 @@ export function TopHeaderBar({ showBack = false, onProfilePress }: TopHeaderBarP
   } = useDerse();
 
   const isOffline = userData.offlineMode;
+  const dateLabel = useMemo(() => formatHeaderDate(), []);
 
   return (
     <View
       style={[
         styles.outer,
         {
-          paddingTop: Math.max(insets.top, 8),
+          paddingTop: Math.max(insets.top, 0),
           backgroundColor: palette.surface,
+          borderBottomColor: palette.border,
         },
       ]}
     >
+      {/* Top Signature Rainbow Jewel Strip */}
+      <View style={styles.rainbowBar}>
+        {RAINBOW_SEGMENTS.map((color, idx) => (
+          <View key={`${color}-${idx}`} style={[styles.rainbowSeg, { backgroundColor: color }]} />
+        ))}
+      </View>
+
       <View style={styles.bar}>
         <View style={styles.left}>
           {showBack ? (
             <Pressable
               onPress={() => router.back()}
-              style={[styles.iconCircle, { backgroundColor: palette.primarySoft }]}
+              style={[
+                styles.iconCircle,
+                {
+                  backgroundColor: isDark ? 'rgba(20, 184, 166, 0.16)' : palette.primarySoft,
+                  borderColor: isDark ? 'rgba(20, 184, 166, 0.35)' : 'transparent',
+                  borderWidth: isDark ? 1 : 0,
+                },
+              ]}
               accessibilityRole="button"
             >
               <Ionicons name="arrow-back" size={18} color={palette.primary} />
             </Pressable>
           ) : null}
 
-          <View style={[styles.emblemRing, { borderColor: palette.gold }]}>
+          <View style={styles.emblemRing}>
             <Image
               source={require('../../../assets/images/sheikh-logo.jpg')}
               style={styles.emblem}
@@ -61,56 +78,56 @@ export function TopHeaderBar({ showBack = false, onProfilePress }: TopHeaderBarP
             <Text style={[styles.title, { color: palette.text }]} numberOfLines={1}>
               {t('appTitle')}
             </Text>
-            <View style={styles.subRow}>
-              <Pressable
-                onPress={() => updateSettings({ offlineMode: !isOffline })}
+            <Pressable
+              onPress={() => updateSettings({ offlineMode: !isOffline })}
+              style={styles.subRow}
+              accessibilityRole="button"
+            >
+              <View
                 style={[
-                  styles.statusPill,
-                  {
-                    backgroundColor: isOffline ? palette.emeraldSoft : palette.sapphireSoft,
-                  },
+                  styles.statusDot,
+                  { backgroundColor: isOffline ? palette.success : palette.primary },
                 ]}
-                accessibilityRole="button"
-              >
-                <View
-                  style={[
-                    styles.statusDot,
-                    {
-                      backgroundColor: isOffline ? palette.success : palette.sapphire,
-                    },
-                  ]}
-                />
-                <Text
-                  style={[
-                    styles.statusText,
-                    {
-                      color: isOffline ? palette.success : palette.sapphire,
-                    },
-                  ]}
-                >
-                  {isOffline ? 'Offline' : 'Online'}
-                </Text>
-              </Pressable>
-            </View>
+              />
+              <Text style={[styles.dateText, { color: palette.textMuted }]} numberOfLines={1}>
+                {dateLabel}
+              </Text>
+            </Pressable>
           </View>
         </View>
 
         <View style={styles.right}>
           <Pressable
             onPress={() => router.push('/dashboard')}
-            style={[styles.streakPill, { backgroundColor: palette.goldSoft }]}
+            style={[
+              styles.streakPill,
+              {
+                backgroundColor: isDark ? 'rgba(245, 158, 11, 0.18)' : palette.goldSoft,
+                borderColor: isDark ? 'rgba(245, 158, 11, 0.4)' : 'transparent',
+                borderWidth: isDark ? 1 : 0,
+              },
+            ]}
             accessibilityRole="button"
           >
-            <Ionicons name="trophy" size={13} color={palette.gold} />
-            <Text style={[styles.streakText, { color: palette.gold }]}>{completedCount}</Text>
+            <Ionicons name="flame" size={13} color={isDark ? '#FB923C' : '#D97706'} />
+            <Text style={[styles.streakText, { color: isDark ? '#FDE68A' : '#B45309' }]}>
+              {completedCount}
+            </Text>
           </Pressable>
 
           <Pressable
             onPress={onProfilePress ?? (() => router.push('/dashboard'))}
-            style={[styles.iconCircle, { backgroundColor: palette.violetSoft }]}
+            style={[
+              styles.iconCircle,
+              {
+                backgroundColor: isDark ? 'rgba(20, 184, 166, 0.16)' : palette.primarySoft,
+                borderColor: isDark ? 'rgba(20, 184, 166, 0.35)' : 'transparent',
+                borderWidth: isDark ? 1 : 0,
+              },
+            ]}
             accessibilityRole="button"
           >
-            <Ionicons name="person" size={15} color={palette.violet} />
+            <Ionicons name="person" size={15} color={palette.primary} />
           </Pressable>
 
           <Pressable
@@ -118,11 +135,18 @@ export function TopHeaderBar({ showBack = false, onProfilePress }: TopHeaderBarP
               const next = lang === 'am' ? 'en' : lang === 'en' ? 'ar' : 'am';
               setLanguage(next);
             }}
-            style={[styles.langPill, { backgroundColor: palette.cyanSoft }]}
+            style={[
+              styles.langPill,
+              {
+                backgroundColor: isDark ? 'rgba(20, 184, 166, 0.16)' : palette.primarySoft,
+                borderColor: isDark ? 'rgba(20, 184, 166, 0.35)' : 'transparent',
+                borderWidth: isDark ? 1 : 0,
+              },
+            ]}
             accessibilityRole="button"
           >
-            <Ionicons name="globe-outline" size={13} color={palette.cyan} />
-            <Text style={[styles.langText, { color: palette.cyan }]}>
+            <Ionicons name="globe-outline" size={13} color={palette.primary} />
+            <Text style={[styles.langText, { color: isDark ? '#5EEAD4' : palette.primary }]}>
               {lang === 'am' ? 'አማ' : lang === 'en' ? 'EN' : 'عربي'}
             </Text>
           </Pressable>
@@ -131,25 +155,21 @@ export function TopHeaderBar({ showBack = false, onProfilePress }: TopHeaderBarP
             onPress={() => setTheme(isDark ? 'light' : 'dark')}
             style={[
               styles.iconCircle,
-              { backgroundColor: isDark ? palette.goldSoft : palette.indigoSoft },
+              {
+                backgroundColor: isDark ? 'rgba(251, 191, 36, 0.16)' : palette.indigoSoft,
+                borderColor: isDark ? 'rgba(251, 191, 36, 0.35)' : 'transparent',
+                borderWidth: isDark ? 1 : 0,
+              },
             ]}
             accessibilityRole="button"
           >
             <Ionicons
               name={isDark ? 'sunny' : 'moon'}
               size={15}
-              color={isDark ? palette.gold : palette.indigo}
+              color={isDark ? '#FBBF24' : palette.indigo}
             />
           </Pressable>
         </View>
-      </View>
-
-      {/* Subtle Jewel Accent Divider Bar */}
-      <View style={styles.accentBar}>
-        <View style={[styles.accentSeg, { flex: 2, backgroundColor: palette.primary }]} />
-        <View style={[styles.accentSeg, { flex: 1, backgroundColor: palette.gold }]} />
-        <View style={[styles.accentSeg, { flex: 1.5, backgroundColor: palette.sapphire }]} />
-        <View style={[styles.accentSeg, { flex: 1, backgroundColor: palette.violet }]} />
       </View>
     </View>
   );
@@ -157,18 +177,28 @@ export function TopHeaderBar({ showBack = false, onProfilePress }: TopHeaderBarP
 
 const styles = StyleSheet.create({
   outer: {
-    elevation: 2,
-    shadowColor: '#04523E',
+    borderBottomWidth: 1,
+    elevation: 3,
+    shadowColor: '#020617',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
+    shadowOpacity: 0.14,
     shadowRadius: 6,
+  },
+  rainbowBar: {
+    flexDirection: 'row',
+    height: 3.5,
+    width: '100%',
+  },
+  rainbowSeg: {
+    flex: 1,
+    height: '100%',
   },
   bar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 12,
-    paddingBottom: 9,
+    paddingVertical: 10,
     gap: 8,
   },
   left: {
@@ -178,11 +208,12 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   emblemRing: {
-    width: 38,
-    height: 38,
+    width: 39,
+    height: 39,
     borderRadius: 12,
-    borderWidth: 2,
-    padding: 1,
+    borderWidth: 1.8,
+    borderColor: '#FBBF24',
+    padding: 1.5,
     backgroundColor: '#063B32',
     overflow: 'hidden',
   },
@@ -201,25 +232,17 @@ const styles = StyleSheet.create({
   subRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    marginTop: 2,
-  },
-  statusPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 7,
-    paddingVertical: 1.5,
-    borderRadius: 8,
+    gap: 5,
+    marginTop: 1,
   },
   statusDot: {
     width: 6,
     height: 6,
     borderRadius: 3,
   },
-  statusText: {
-    fontFamily: FONT_FAMILY.bold,
-    fontSize: 9.5,
+  dateText: {
+    fontFamily: FONT_FAMILY.medium,
+    fontSize: 10.5,
   },
   right: {
     flexDirection: 'row',
@@ -229,18 +252,18 @@ const styles = StyleSheet.create({
   streakPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: 3,
     paddingHorizontal: 8,
     paddingVertical: 5,
-    borderRadius: 12,
+    borderRadius: 14,
   },
   streakText: {
     fontFamily: FONT_FAMILY.bold,
     fontSize: 11.5,
   },
   iconCircle: {
-    width: 31,
-    height: 31,
+    width: 32,
+    height: 32,
     borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
@@ -248,21 +271,13 @@ const styles = StyleSheet.create({
   langPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 3,
-    paddingHorizontal: 8,
+    gap: 4,
+    paddingHorizontal: 9,
     paddingVertical: 6,
-    borderRadius: 14,
+    borderRadius: 16,
   },
   langText: {
     fontFamily: FONT_FAMILY.bold,
     fontSize: 11,
-  },
-  accentBar: {
-    flexDirection: 'row',
-    height: 2.5,
-    width: '100%',
-  },
-  accentSeg: {
-    height: '100%',
   },
 });
