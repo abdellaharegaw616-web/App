@@ -86,6 +86,7 @@ const HF_BLOCK_RANGES = [
   { min: 101188, max: 101541, id: '18-bulugh-al-maram' },
   { min: 101553, max: 101588, id: '40-hukm-at-taswir' },
   { min: 101590, max: 101634, id: '05-sharh-as-sunnah' },
+  { min: 101636, max: 101652, id: '39-shurut-as-salah' },
   { min: 101883, max: 101907, id: '15-lumat-al-itiqad' },
   { min: 101911, max: 101972, id: '24-majalis-shahri-ramadan' },
   { min: 101974, max: 102033, id: '09-udhr-bil-jahl' },
@@ -158,6 +159,23 @@ function compareLessonsOrdered(a, b) {
 }
 
 function matchOfficialSeries(postId, title, textNotes = '') {
+  if (/kitabu\s*tewhid/i.test(title)) {
+    return OFFICIAL_45_SERIES.find((s) => s.id === '03-kitab-at-tawhid');
+  }
+  if (Number.isFinite(postId) && postId >= 3143 && postId <= 3175) {
+    return OFFICIAL_45_SERIES.find((s) => s.id === '45-al-ajwibah-new');
+  }
+  if (Number.isFinite(postId) && postId >= 101636 && postId <= 101652) {
+    return OFFICIAL_45_SERIES.find((s) => s.id === '39-shurut-as-salah');
+  }
+  if (Number.isFinite(postId) && postId >= 101689 && postId <= 101851) {
+    // Single-digit (1..9) and un-suffixed 10..56 belong to 03-kitab-at-tawhid;
+    // zero-padded 01..09, -1 suffix, and 57..107 belong to 20-kitab-at-tawhid-qawl-mufid
+    if (/^([1-9]|[1-4]\d|5[0-6])$/.test(title.trim())) {
+      return OFFICIAL_45_SERIES.find((s) => s.id === '03-kitab-at-tawhid');
+    }
+    return OFFICIAL_45_SERIES.find((s) => s.id === '20-kitab-at-tawhid-qawl-mufid');
+  }
   if (
     Number.isFinite(postId) &&
     ((postId >= 100296 && postId <= 100304) || (postId >= 100306 && postId <= 100309))
