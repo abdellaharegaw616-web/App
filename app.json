@@ -2,7 +2,7 @@
   "expo": {
     "name": "ሸይኽ አቡ ዘር ሐሰን",
     "slug": "salafi-durus-app",
-    "version": "1.0.24",
+    "version": "1.0.25",
     "runtimeVersion": "1.0.0",
     "updates": {
       "url": "https://u.expo.dev/fd55f492-df28-46cf-8aa4-3074824d6204",
@@ -21,7 +21,7 @@
     },
     "android": {
       "package": "com.salafi.durusapp",
-      "versionCode": 24,
+      "versionCode": 25,
       "permissions": [
         "android.permission.FOREGROUND_SERVICE",
         "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
@@ -52,7 +52,13 @@
           "backgroundColor": "#ffffff"
         }
       ],
-      "expo-audio",
+      [
+        "expo-audio",
+        {
+          "enableBackgroundPlayback": true
+        }
+      ],
+      "./plugins/withAmrSeeking",
       "expo-asset",
       "expo-status-bar"
     ],
