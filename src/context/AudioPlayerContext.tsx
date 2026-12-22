@@ -1,4 +1,11 @@
-import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
+import { Asset } from 'expo-asset';
+import {
+  requestNotificationPermissionsAsync,
+  setAudioModeAsync,
+  useAudioPlayer,
+  useAudioPlayerStatus,
+} from 'expo-audio';
+import { router } from 'expo-router';
 import React, {
   createContext,
   useCallback,
@@ -8,7 +15,8 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { router } from 'expo-router';
+import { Platform } from 'react-native';
+import { getPdfCoverForSeries } from '../data/derse/pdfCovers';
 import {
   buildAmrIndex,
   cleanupSliceFile,
@@ -100,6 +108,8 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
   const statusRef = useRef(status);
 
   const opIdRef = useRef(0);
+  const notifPermRequestedRef = useRef(false);
+  const lockScreenActiveRef = useRef(false);
   const localFileUriRef = useRef<string | null>(null);
   const amrIndexRef = useRef<AmrIndex | null>(null);
   const activeSliceUriRef = useRef<string | null>(null);
@@ -143,17 +153,102 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
       playsInSilentMode: true,
       shouldPlayInBackground: true,
       interruptionMode: 'doNotMix',
-    }).catch(() => {});
+    }).catch(() => { });
   }, []);
 
-  // Clean up slice on app unmount
+  // Clean up slice and lock screen notification on app unmount
   useEffect(() => {
     return () => {
+      try {
+        player.clearLockScreenControls();
+      } catch {
+        // Ignore if player already released
+      }
+      lockScreenActiveRef.current = false;
       const slice = activeSliceUriRef.current;
       activeSliceUriRef.current = null;
-      if (slice) cleanupSliceFile(slice).catch(() => {});
+      if (slice) cleanupSliceFile(slice).catch(() => { });
     };
-  }, []);
+  }, [player]);
+
+  // Keep Android/iOS lock screen & notification shade media player in sync
+  const syncLockScreenControls = useCallback(
+    async (lesson: DerseLesson | null, seriesId: string | null) => {
+      if (!lesson) {
+        if (lockScreenActiveRef.current) {
+          lockScreenActiveRef.current = false;
+          try {
+            player.clearLockScreenControls();
+          } catch {
+            // Ignore
+          }
+        }
+        return;
+      }
+
+      if (Platform.OS === 'android' && !notifPermRequestedRef.current) {
+        notifPermRequestedRef.current = true;
+        try {
+          await requestNotificationPermissionsAsync();
+        } catch {
+          // Foreground media notification can still appear on most Android builds
+        }
+      }
+
+      const seriesTitle =
+        (seriesId ? catalogRef.current.series.find((s) => s.id === seriesId)?.title : undefined) ||
+        t('sheikhName');
+
+      let artworkUrl: string | undefined;
+      try {
+        const seriesCoverMod = seriesId ? getPdfCoverForSeries(seriesId) : undefined;
+        const artModule =
+          typeof seriesCoverMod === 'number'
+            ? seriesCoverMod
+            : require('../../assets/images/sheikh-logo.jpg');
+        const asset = Asset.fromModule(artModule);
+        if (!asset.localUri) {
+          await asset.downloadAsync();
+        }
+        const candidate = asset.localUri || asset.uri;
+        if (candidate && /^(https?|file):\/\//i.test(candidate)) {
+          artworkUrl = candidate;
+        }
+      } catch {
+        // Artwork is optional; notification controls still work without it
+      }
+
+      if (activeLessonRef.current?.id !== lesson.id) return;
+
+      const metadata = {
+        title: lesson.title,
+        artist: t('appTitle'),
+        albumTitle: seriesTitle,
+        ...(artworkUrl ? { artworkUrl } : {}),
+      };
+
+      const options = {
+        showSeekForward: true,
+        showSeekBackward: true,
+        seekForwardIntervalSeconds: 15,
+        seekBackwardIntervalSeconds: 15,
+        isLiveStream: false,
+      };
+
+      try {
+        player.setActiveForLockScreen(true, metadata, options);
+        lockScreenActiveRef.current = true;
+      } catch {
+        lockScreenActiveRef.current = false;
+      }
+    },
+    [player, t]
+  );
+
+  useEffect(() => {
+    if (!activeLesson || !sourceReady) return;
+    void syncLockScreenControls(activeLesson, activeSeriesId);
+  }, [activeLesson, activeSeriesId, sourceReady, syncLockScreenControls]);
 
   const resolvePlayableUri = useCallback((lesson: DerseLesson | null): string | null => {
     if (!lesson) return null;
@@ -239,13 +334,13 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
       // Immediately pause previous lesson to stop any overlap
       safePause();
       if (current && lastSavedSecRef.current > 0) {
-        savePosition(current.id, lastSavedSecRef.current, true).catch(() => {});
+        savePosition(current.id, lastSavedSecRef.current, true).catch(() => { });
       }
 
       const oldSlice = activeSliceUriRef.current;
       activeSliceUriRef.current = null;
       if (oldSlice) {
-        cleanupSliceFile(oldSlice).catch(() => {});
+        cleanupSliceFile(oldSlice).catch(() => { });
       }
 
       activeLessonRef.current = lesson;
@@ -295,9 +390,9 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
             onSwitchOnline: () => {
               updateSettings({ offlineMode: false })
                 .then(() => {
-                  startLoadingLessonRef.current?.(lesson, seriesId, true, true).catch(() => {});
+                  startLoadingLessonRef.current?.(lesson, seriesId, true, true).catch(() => { });
                 })
-                .catch(() => {});
+                .catch(() => { });
             },
             onOpenDownloads: () => router.push('/(tabs)/downloads'),
           });
@@ -357,7 +452,7 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
           if (validTarget > 0) {
             const slice = await createAmrSlice(localUri, amrIndex, validTarget, lesson.id);
             if (myOp !== opIdRef.current) {
-              if (slice.isSlice) cleanupSliceFile(slice.uri).catch(() => {});
+              if (slice.isSlice) cleanupSliceFile(slice.uri).catch(() => { });
               return;
             }
             activeSliceUriRef.current = slice.isSlice ? slice.uri : null;
@@ -402,9 +497,9 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
             onSwitchOnline: () => {
               updateSettings({ offlineMode: false })
                 .then(() => {
-                  startLoadingLessonRef.current?.(lesson, seriesId, true, true).catch(() => {});
+                  startLoadingLessonRef.current?.(lesson, seriesId, true, true).catch(() => { });
                 })
-                .catch(() => {});
+                .catch(() => { });
             },
             onOpenDownloads: () => router.push('/(tabs)/downloads'),
           });
@@ -426,14 +521,14 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
 
   const ensureLessonLoaded = useCallback(
     (lesson: DerseLesson, seriesId: string, autoPlay = false) => {
-      startLoadingLesson(lesson, seriesId, autoPlay, false).catch(() => {});
+      startLoadingLesson(lesson, seriesId, autoPlay, false).catch(() => { });
     },
     [startLoadingLesson]
   );
 
   const playLesson = useCallback(
     (lesson: DerseLesson, seriesId: string, autoPlay = true) => {
-      startLoadingLesson(lesson, seriesId, autoPlay, false).catch(() => {});
+      startLoadingLesson(lesson, seriesId, autoPlay, false).catch(() => { });
     },
     [startLoadingLesson]
   );
@@ -442,7 +537,7 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
     const lesson = activeLessonRef.current;
     const sid = activeSeriesIdRef.current;
     if (!lesson || !sid) return;
-    startLoadingLesson(lesson, sid, true, true).catch(() => {});
+    startLoadingLesson(lesson, sid, true, true).catch(() => { });
   }, [startLoadingLesson]);
 
   const stopAndClear = useCallback(() => {
@@ -450,17 +545,23 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
     safePause();
     const cur = activeLessonRef.current;
     if (cur && lastSavedSecRef.current > 0) {
-      savePosition(cur.id, lastSavedSecRef.current, true).catch(() => {});
+      savePosition(cur.id, lastSavedSecRef.current, true).catch(() => { });
     }
     const oldSlice = activeSliceUriRef.current;
     activeSliceUriRef.current = null;
-    if (oldSlice) cleanupSliceFile(oldSlice).catch(() => {});
+    if (oldSlice) cleanupSliceFile(oldSlice).catch(() => { });
     activeLessonRef.current = null;
     activeSeriesIdRef.current = null;
     localFileUriRef.current = null;
     amrIndexRef.current = null;
     seekBaseSecRef.current = 0;
     pendingPlayAfterReplaceRef.current = false;
+    lockScreenActiveRef.current = false;
+    try {
+      player.clearLockScreenControls();
+    } catch {
+      // Ignore
+    }
     try {
       player.replace(null);
     } catch {
@@ -495,7 +596,7 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
       const targetPos = pendingSeekSecRef.current;
       pendingSeekSecRef.current = null;
       if (targetPos > 1 && (status.duration <= 0 || targetPos < status.duration - 2)) {
-        player.seekTo(targetPos).catch(() => {});
+        player.seekTo(targetPos).catch(() => { });
       }
     }
 
@@ -570,7 +671,7 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
     const current = Math.floor(seekBaseSecRef.current + (status.currentTime || 0));
     if (current > 0 && Math.abs(current - lastSavedSecRef.current) >= 5) {
       lastSavedSecRef.current = current;
-      savePosition(activeLesson.id, current, false).catch(() => {});
+      savePosition(activeLesson.id, current, false).catch(() => { });
     }
   }, [activeLesson, sourceReady, status.isLoaded, status.currentTime, isSeeking, optimisticTime, savePosition]);
 
@@ -588,8 +689,8 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
 
     finishedLessonIdRef.current = activeLesson.id;
     lastSavedSecRef.current = 0;
-    toggleCompleted(activeLesson.id, true).catch(() => {});
-    savePosition(activeLesson.id, 0, true).catch(() => {});
+    toggleCompleted(activeLesson.id, true).catch(() => { });
+    savePosition(activeLesson.id, 0, true).catch(() => { });
 
     if (autoPlayNextRef.current && activeSeriesIdRef.current) {
       const series = catalogRef.current.series.find((s) => s.id === activeSeriesIdRef.current);
@@ -598,7 +699,7 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
         const idx = audioList.findIndex((l) => l.id === activeLesson.id);
         const next = idx >= 0 && idx < audioList.length - 1 ? audioList[idx + 1] : null;
         if (next) {
-          startLoadingLesson(next, series.id, true, true).catch(() => {});
+          startLoadingLesson(next, series.id, true, true).catch(() => { });
         }
       }
     }
@@ -650,7 +751,7 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
       if (sourceReady) {
         const pos = Math.floor(seekBaseSecRef.current + (statusRef.current.currentTime || 0));
         lastSavedSecRef.current = pos;
-        savePosition(lesson.id, pos, true).catch(() => {});
+        savePosition(lesson.id, pos, true).catch(() => { });
       }
     } else if (sourceReady && statusRef.current.isLoaded) {
       setWantsPlay(false);
@@ -686,7 +787,7 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
       finishedLessonIdRef.current = null;
       lastSavedSecRef.current = Math.floor(clamped);
       replaceLockUntilRef.current = Date.now() + 850;
-      savePosition(lesson.id, Math.floor(clamped), true).catch(() => {});
+      savePosition(lesson.id, Math.floor(clamped), true).catch(() => { });
 
       const localUri = localFileUriRef.current;
       const amrIndex = amrIndexRef.current;
@@ -724,7 +825,7 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
         try {
           const slice = await createAmrSlice(localUri, amrIndex, clamped, lesson.id);
           if (myOp !== opIdRef.current) {
-            if (slice.isSlice) cleanupSliceFile(slice.uri).catch(() => {});
+            if (slice.isSlice) cleanupSliceFile(slice.uri).catch(() => { });
             return;
           }
           activeSliceUriRef.current = slice.isSlice ? slice.uri : null;
@@ -735,7 +836,7 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
 
           if (prevSlice && prevSlice !== slice.uri) {
             setTimeout(() => {
-              cleanupSliceFile(prevSlice).catch(() => {});
+              cleanupSliceFile(prevSlice).catch(() => { });
             }, 900);
           }
         } catch (err) {
