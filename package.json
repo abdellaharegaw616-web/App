@@ -13,7 +13,6 @@
     "expo-document-picker": "~58.0.5",
     "expo-file-system": "~58.0.16",
     "expo-font": "~58.0.12",
-    "expo-intent-launcher": "~58.0.3",
     "expo-linking": "~58.0.17",
     "expo-router": "~58.1.1",
     "expo-splash-screen": "~58.0.15",
@@ -42,7 +41,7 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "test": "node --test tests/derse.test.js tests/telegramVerifier.test.js tests/withAmrSeeking.test.js && node --experimental-strip-types --test tests/catalogMerge.test.ts tests/amrParser.test.ts",
+    "test": "node --test tests/derse.test.js tests/telegramVerifier.test.js && node --experimental-strip-types --test tests/catalogMerge.test.ts tests/amrParser.test.ts",
     "typecheck": "tsc --noEmit",
     "lint": "expo lint"
   },
