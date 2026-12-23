@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag_name:
-        description: 'Release tag (e.g. v1.0.27)'
+        description: 'Release tag (e.g. v1.0.0)'
         required: true
-        default: 'v1.0.27'
+        default: 'v1.0.0'
 
 permissions:
   contents: write
@@ -33,27 +33,6 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Verify permanent signing secrets
-        env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: |
-          set -euo pipefail
-          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
-            if [ -z "${!name}" ]; then
-              echo "::error::Missing required GitHub secret: $name. Configure all 4 signing secrets in Settings -> Secrets and variables -> Actions."
-              exit 1
-            fi
-          done
-          trap 'rm -f /tmp/check.keystore' EXIT
-          printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > /tmp/check.keystore
-          keytool -list \
-            -keystore /tmp/check.keystore \
-            -storepass:env ANDROID_KEYSTORE_PASSWORD \
-            -alias "$ANDROID_KEY_ALIAS" > /dev/null
-
       - name: Install dependencies
         run: npm ci
 
@@ -64,36 +43,35 @@ jobs:
         working-directory: android
         run: ./gradlew assembleRelease
 
-      - name: Zipalign & Sign Release APK (permanent keystore, v1 + v2 + v3)
-        env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      - name: Zipalign & Sign Release APK (v1 + v2 + v3)
         run: |
-          set -euo pipefail
           mkdir -p dist
           RAW_APK=$(ls android/app/build/outputs/apk/release/*.apk | head -n 1)
           echo "Found APK: $RAW_APK"
           BUILD_TOOLS=$(ls -d "$ANDROID_HOME/build-tools/"* | sort -V | tail -n 1)
           echo "Using Android build-tools: $BUILD_TOOLS"
-          printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > /tmp/release.keystore
+          keytool -genkeypair -v \
+            -keystore /tmp/release.keystore \
+            -alias salafidurus \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -storepass salafi123456 \
+            -keypass salafi123456 \
+            -dname "CN=Sheikh Abu Zer Hassen, OU=Durus, O=AbuZerHassen, L=Kombolcha, ST=Amhara, C=ET"
           "$BUILD_TOOLS/zipalign" -f -p 4 "$RAW_APK" dist/sheikh-abu-zer-hassen-aligned.apk
           "$BUILD_TOOLS/apksigner" sign \
             --ks /tmp/release.keystore \
-            --ks-key-alias "$ANDROID_KEY_ALIAS" \
-            --ks-pass env:ANDROID_KEYSTORE_PASSWORD \
-            --key-pass env:ANDROID_KEY_PASSWORD \
+            --ks-key-alias salafidurus \
+            --ks-pass pass:salafi123456 \
+            --key-pass pass:salafi123456 \
             --v1-signing-enabled true \
             --v2-signing-enabled true \
             --v3-signing-enabled true \
             --out dist/sheikh-abu-zer-hassen.apk \
             dist/sheikh-abu-zer-hassen-aligned.apk
           "$BUILD_TOOLS/apksigner" verify --verbose dist/sheikh-abu-zer-hassen.apk
-
-      - name: Clean up temporary signing files
-        if: always()
-        run: rm -f dist/sheikh-abu-zer-hassen-aligned.apk /tmp/release.keystore
+          rm -f dist/sheikh-abu-zer-hassen-aligned.apk /tmp/release.keystore
 
       - name: Create GitHub Release with APK
         uses: softprops/action-gh-release@v2
